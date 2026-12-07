@@ -1,0 +1,245 @@
+package com.abdelkader.sadaqajariya
+
+import android.Manifest
+import android.app.AlarmManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.Spinner
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+/**
+ * شاشة إعدادات أصلية (native) للمنبّهات — منفصلة تماماً عن الويب:
+ * - مفتاح رئيسي + مفتاح لكل صلاة
+ * - اختيار المدينة (نفس 10 مدن الويب) — هي اللي بتتحدد عليها مواقيت المنبّهات
+ * - حالة إذن المنبّه الدقيق + إذن الإشعارات مع أزرار المنح
+ * - زر «جرّب الأذان» + زر «إيقاف الأذان»
+ * - عرض الصلاة الجاية من آخر مواقيت تم جلبها
+ *
+ * أي تغيير هنا بيتحفظ فوراً وبيعيد جدولة كل المنبّهات.
+ */
+class SettingsActivity : ComponentActivity() {
+
+    private lateinit var prefs: PrayerPrefs
+    private var initializing = true
+
+    private lateinit var switchMaster: Switch
+    private lateinit var switchFajr: Switch
+    private lateinit var switchDhuhr: Switch
+    private lateinit var switchAsr: Switch
+    private lateinit var switchMaghrib: Switch
+    private lateinit var switchIsha: Switch
+    private lateinit var citySpinner: Spinner
+    private lateinit var exactAlarmStatus: TextView
+    private lateinit var btnExactAlarm: Button
+    private lateinit var notifStatus: TextView
+    private lateinit var btnNotif: Button
+    private lateinit var nextPrayerText: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_settings)
+        prefs = PrayerPrefs(this)
+
+        switchMaster = findViewById(R.id.switch_master)
+        switchFajr = findViewById(R.id.switch_fajr)
+        switchDhuhr = findViewById(R.id.switch_dhuhr)
+        switchAsr = findViewById(R.id.switch_asr)
+        switchMaghrib = findViewById(R.id.switch_maghrib)
+        switchIsha = findViewById(R.id.switch_isha)
+        citySpinner = findViewById(R.id.city_spinner)
+        exactAlarmStatus = findViewById(R.id.exact_alarm_status)
+        btnExactAlarm = findViewById(R.id.btn_exact_alarm)
+        notifStatus = findViewById(R.id.notif_status)
+        btnNotif = findViewById(R.id.btn_notif)
+        nextPrayerText = findViewById(R.id.next_prayer_text)
+
+        // --- الحالات المحفوظة ---
+        switchMaster.isChecked = prefs.masterEnabled
+        switchFajr.isChecked = prefs.isPrayerEnabled(Prayers.FAJR)
+        switchDhuhr.isChecked = prefs.isPrayerEnabled(Prayers.DHUHR)
+        switchAsr.isChecked = prefs.isPrayerEnabled(Prayers.ASR)
+        switchMaghrib.isChecked = prefs.isPrayerEnabled(Prayers.MAGHRIB)
+        switchIsha.isChecked = prefs.isPrayerEnabled(Prayers.ISHA)
+
+        citySpinner.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            Cities.NAMES
+        )
+        citySpinner.setSelection(prefs.cityIndex)
+
+        // --- المستمعين ---
+        switchMaster.setOnCheckedChangeListener { _, checked ->
+            if (initializing) return@setOnCheckedChangeListener
+            prefs.masterEnabled = checked
+            applyAndReschedule()
+        }
+        bindPrayerSwitch(switchFajr, Prayers.FAJR)
+        bindPrayerSwitch(switchDhuhr, Prayers.DHUHR)
+        bindPrayerSwitch(switchAsr, Prayers.ASR)
+        bindPrayerSwitch(switchMaghrib, Prayers.MAGHRIB)
+        bindPrayerSwitch(switchIsha, Prayers.ISHA)
+
+        citySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, pos: Int, id: Long) {
+                if (initializing) return
+                prefs.cityIndex = pos
+                applyAndReschedule()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) {}
+        }
+
+        btnExactAlarm.setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
+            }
+        }
+
+        btnNotif.setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    REQUEST_NOTIFICATIONS
+                )
+            }
+        }
+
+        findViewById<Button>(R.id.btn_test_adhan).setOnClickListener {
+            AdhanService.start(this, Prayers.arabicName(Prayers.FAJR), isTest = true)
+        }
+        findViewById<Button>(R.id.btn_stop_adhan).setOnClickListener {
+            AdhanService.stop(this)
+        }
+
+        initializing = false
+        refreshStatuses()
+        refreshNextPrayer()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshStatuses()
+        refreshNextPrayer()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_NOTIFICATIONS) refreshStatuses()
+    }
+
+    private fun bindPrayerSwitch(switch: Switch, prayerKey: String) {
+        switch.setOnCheckedChangeListener { _, checked ->
+            if (initializing) return@setOnCheckedChangeListener
+            prefs.setPrayerEnabled(prayerKey, checked)
+            applyAndReschedule()
+        }
+    }
+
+    private fun applyAndReschedule() {
+        PrayerScheduler.scheduleAllAsync(this)
+        refreshNextPrayer()
+        Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun refreshStatuses() {
+        // المنبّه الدقيق (Android 12+)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            exactAlarmStatus.setText(R.string.exact_alarm_old_android)
+            btnExactAlarm.visibility = View.GONE
+        } else {
+            val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            if (am.canScheduleExactAlarms()) {
+                exactAlarmStatus.setText(R.string.exact_alarm_granted)
+                btnExactAlarm.visibility = View.GONE
+            } else {
+                exactAlarmStatus.setText(R.string.exact_alarm_missing)
+                btnExactAlarm.visibility = View.VISIBLE
+            }
+        }
+
+        // الإشعارات (Android 13+)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            notifStatus.setText(R.string.notif_old_android)
+            btnNotif.visibility = View.GONE
+        } else {
+            val granted = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                notifStatus.setText(R.string.notif_granted)
+                btnNotif.visibility = View.GONE
+            } else {
+                notifStatus.setText(R.string.notif_missing)
+                btnNotif.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    /** الصلاة الجاية من آخر مواقيت اتجلبت (اليوم أو بكرة). */
+    private fun refreshNextPrayer() {
+        val json = prefs.lastTimingsJson
+        if (json.isNullOrBlank()) {
+            nextPrayerText.setText(R.string.next_prayer_none)
+            return
+        }
+        try {
+            val root = JSONObject(json)
+            val now = Calendar.getInstance()
+            val dayFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            for (dayOffset in 0..1) {
+                val day = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, dayOffset) }
+                val timings = root.optJSONObject(dayFmt.format(day.time)) ?: continue
+                for (prayerKey in Prayers.ALL) {
+                    if (!prefs.isPrayerEnabled(prayerKey)) continue
+                    val hhmm = timings.optString(prayerKey, "") // "HH:mm"
+                    val parts = hhmm.split(":")
+                    if (parts.size < 2) continue
+                    val t = (day.clone() as Calendar).apply {
+                        set(Calendar.HOUR_OF_DAY, parts[0].toInt())
+                        set(Calendar.MINUTE, parts[1].toInt())
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    if (t.timeInMillis > System.currentTimeMillis()) {
+                        val label = Prayers.arabicName(prayerKey) +
+                            if (dayOffset == 1) " (غداً)" else ""
+                        nextPrayerText.text = getString(
+                            R.string.next_prayer_fmt, label, hhmm
+                        )
+                        return
+                    }
+                }
+            }
+            nextPrayerText.setText(R.string.next_prayer_none)
+        } catch (e: Exception) {
+            nextPrayerText.setText(R.string.next_prayer_none)
+        }
+    }
+
+    companion object {
+        private const val REQUEST_NOTIFICATIONS = 2
+    }
+}

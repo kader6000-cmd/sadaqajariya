@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gold + deep navy, matching the web app / launcher icon. -->
+    <color name="gold">#C9A227</color>
+    <color name="gold_light">#E3C766</color>
+    <color name="navy">#0D1121</color>
+    <color name="navy_light">#171E33</color>
+    <color name="launcher_background">#0D1121</color>
+    <color name="surface_dark">#12172A</color>
+    <color name="text_on_dark">#F2EFE6</color>
+    <color name="text_muted_dark">#A8AEBF</color>
+</resources>

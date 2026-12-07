@@ -1,0 +1,16 @@
+# Gradle
+.gradle/
+build/
+# Android Studio / IntelliJ
+*.iml
+.idea/
+local.properties
+# Keystores — NEVER in the repo
+*.keystore
+*.jks
+# Misc
+*.log
+.DS_Store
+
+# Local manual-build evidence (unsigned debug APK) — never committed
+build-evidence/

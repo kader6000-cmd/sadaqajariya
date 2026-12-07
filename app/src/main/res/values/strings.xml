@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">صدقة جارية</string>
+    <string name="settings_title">إعدادات الأذان والتنبيهات</string>
+    <string name="settings_subtitle">المنبّهات تعمل حتى لو التطبيق مقفول، وتتجدد تلقائياً كل يوم.</string>
+    <string name="adhan_master">تفعيل الأذان</string>
+    <string name="adhan_master_desc">تشغيل / إيقاف كل منبّهات الصلوات</string>
+    <string name="prayer_fajr">الفجر</string>
+    <string name="prayer_dhuhr">الظهر</string>
+    <string name="prayer_asr">العصر</string>
+    <string name="prayer_maghrib">المغرب</string>
+    <string name="prayer_isha">العشاء</string>
+    <string name="city_label">المدينة (مواقيت الصلاة حسبها)</string>
+    <string name="exact_alarm_title">إذن المنبّه الدقيق</string>
+    <string name="exact_alarm_granted">ممنوح ✓ — المنبّهات هترن في وقتها بالظبط.</string>
+    <string name="exact_alarm_missing">مش ممنوح — من غيره المنبّه ممكن يتأخر أو ما يرنش خالص.</string>
+    <string name="exact_alarm_button">منح إذن المنبّه الدقيق</string>
+    <string name="exact_alarm_old_android">المنبّه الدقيق متاح تلقائياً على إصدار أندرويد ده.</string>
+    <string name="notif_title">إذن الإشعارات</string>
+    <string name="notif_granted">ممنوح ✓</string>
+    <string name="notif_missing">مش ممنوح — فعّله عشان يوصلك تنبيه «حان الآن وقت الصلاة».</string>
+    <string name="notif_button">منح إذن الإشعارات</string>
+    <string name="notif_old_android">الإشعارات متاحة تلقائياً على إصدار أندرويد ده.</string>
+    <string name="test_adhan">جرّب الأذان</string>
+    <string name="stop_adhan">إيقاف الأذان</string>
+    <string name="next_prayer_none">لسه مفيش مواقيت محمّلة — افتح التطبيق مرة واحدة وهيتحملوا تلقائياً.</string>
+    <string name="next_prayer_fmt">الصلاة الجاية: %1$s — %2$s</string>
+    <string name="adhan_now_fmt">حان الآن وقت صلاة %1$s</string>
+    <string name="adhan_test_title">تجربة الأذان</string>
+    <string name="adhan_open_app">فتح التطبيق</string>
+    <string name="adhan_stop">إيقاف الأذان</string>
+    <string name="adhan_channel_name">الأذان</string>
+    <string name="adhan_channel_desc">تنبيهات مواقيت الصلاة وصوت الأذان</string>
+    <string name="press_again_to_exit">اضغط مرة تانية للخروج</string>
+    <string name="timings_updated">تم تحديث مواقيت الصلاة ✓</string>
+    <string name="timings_update_failed">تعذّر تحميل مواقيت الصلاة — اتأكد من النت وحاول تاني.</string>
+    <string name="exact_alarm_dialog_title">المنبّه الدقيق مطلوب</string>
+    <string name="exact_alarm_dialog_msg">عشان الأذان يرن في وقت الصلاة بالظبط حتى لو التطبيق مقفول، لازم تسمح بـ«المنبّهات الدقيقة» من إعدادات النظام.</string>
+    <string name="grant_now">منح الإذن</string>
+    <string name="later">لاحقاً</string>
+    <string name="settings_saved">تم الحفظ وتحديث المنبّهات ✓</string>
+</resources>
