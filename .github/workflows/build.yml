@@ -42,8 +42,10 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "decoded keystore bytes: $(wc -c < app/sadaqa-jariya-release.keystore) (must be > 0)"
-          keytool -list -keystore app/sadaqa-jariya-release.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
+          echo "decoded keystore bytes: $(wc -c < app/sadaqa-jariya-release.keystore) (must be 2788)"
+          sha256sum app/sadaqa-jariya-release.keystore
+          keytool -list -keystore app/sadaqa-jariya-release.keystore -storepass "$KEYSTORE_PASSWORD"
+          keytool -list -keystore app/sadaqa-jariya-release.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS"
           echo "STORE_PASSWORD_OK=true (keytool list succeeded for alias $KEY_ALIAS)"
 
       - name: Make gradlew executable
