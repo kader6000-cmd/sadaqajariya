@@ -1,0 +1,81 @@
+name: Build & Release APK
+
+# The APK published here is downloaded from inside the web app:
+# https://github.com/kader6000-cmd/sadaqa-jariya (button "حمّل تطبيق أندرويد")
+# links to https://github.com/kader6000-cmd/sadaqajariya/releases/latest/download/sadaqa-jariya.apk
+# => the release asset MUST stay named exactly "sadaqa-jariya.apk".
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -path "*cmdline-tools/*/bin/sdkmanager" -type f | head -n 1)
+          echo "Using $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE_BASE64" | base64 -d > app/sadaqa-jariya-release.keystore
+
+      - name: Verify keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "decoded keystore bytes: $(wc -c < app/sadaqa-jariya-release.keystore) (must be > 0)"
+          keytool -list -keystore app/sadaqa-jariya-release.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
+          echo "STORE_PASSWORD_OK=true (keytool list succeeded for alias $KEY_ALIAS)"
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PATH: sadaqa-jariya-release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Rename APK to the web link's asset name
+        run: cp app/build/outputs/apk/release/app-release.apk sadaqa-jariya.apk
+
+      - name: Read versionName
+        id: version
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "App version: $VERSION"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: صدقة جارية v${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          files: sadaqa-jariya.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sadaqa-jariya-apk
+          path: sadaqa-jariya.apk
