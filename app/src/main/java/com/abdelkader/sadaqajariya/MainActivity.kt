@@ -21,6 +21,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 /**
  * WebView wrapper لتطبيق الويب — ملفاته متنسخة حرفياً في
@@ -36,10 +38,13 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private var lastBackPress: Long = 0
+    private var pendingGeoOrigin: String? = null
+    private var pendingGeoCallback: GeolocationPermissions.Callback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        applyWindowInsets()
 
         webView = findViewById(R.id.webview)
         setupWebView()
@@ -75,6 +80,24 @@ class MainActivity : ComponentActivity() {
 
         // جدولة منبّهات الصلاة (بتجلب مواقيت اليوم + بكرة من Aladhan).
         PrayerScheduler.scheduleAllAsync(this)
+    }
+
+    /**
+     * targetSdk 35 يرسم edge-to-edge؛ من غير الحواف دي المحتوى بيدخل
+     * تحت شريط الحالة وأزرار/إيماءات التنقل. نضيف padding للنظام
+     * على الجذر، والويب نفسه بيضيف safe-area فوقها عند توفرها.
+     */
+    private fun applyWindowInsets() {
+        val root = findViewById<android.view.View>(R.id.root_layout)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.requestApplyInsets(root)
     }
 
     override fun onResume() {
@@ -130,11 +153,53 @@ class MainActivity : ComponentActivity() {
         }
         webView.webChromeClient = object : WebChromeClient() {
             // زرار GPS جوه الويب بيطلب الموقع — المستخدم داس عليه بنفسه.
+            // لا يكفي منح WebView؛ لازم إذن موقع أندرويد نفسه أولاً.
             override fun onGeolocationPermissionsShowPrompt(
                 origin: String,
                 callback: GeolocationPermissions.Callback
             ) {
-                callback.invoke(origin, true, false)
+                if (hasLocationPermission()) {
+                    callback.invoke(origin, true, false)
+                } else {
+                    pendingGeoOrigin = origin
+                    pendingGeoCallback = callback
+                    ActivityCompat.requestPermissions(
+                        this@MainActivity,
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        ),
+                        REQUEST_LOCATION
+                    )
+                }
+            }
+        }
+    }
+
+    private fun hasLocationPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(
+                this, Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_LOCATION) {
+            val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+            val origin = pendingGeoOrigin
+            val callback = pendingGeoCallback
+            pendingGeoOrigin = null
+            pendingGeoCallback = null
+            if (origin != null && callback != null) {
+                // عند الرفض الويب يعرض رسالة عربية ويرجع للمدينة المختارة.
+                callback.invoke(origin, granted, false)
             }
         }
     }
@@ -177,5 +242,6 @@ class MainActivity : ComponentActivity() {
         var isForeground: Boolean = false
 
         private const val REQUEST_NOTIFICATIONS = 1
+        private const val REQUEST_LOCATION = 2
     }
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Default: HTTPS only. -->
+    <base-config cleartextTrafficPermitted="false" />
+
+    <!--
+      Radiojar is the live MP3 source for Cairo/Riyadh Quran radio.
+      Its HTTPS endpoint redirects to an HTTP node (nXX.radiojar.com),
+      so Android otherwise blocks playback as cleartext. Permit HTTP
+      for this radio domain only; every other domain stays HTTPS-only.
+    -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">radiojar.com</domain>
+    </domain-config>
+</network-security-config>

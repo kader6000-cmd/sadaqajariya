@@ -39,4 +39,8 @@
     <string name="grant_now">منح الإذن</string>
     <string name="later">لاحقاً</string>
     <string name="settings_saved">تم الحفظ وتحديث المنبّهات ✓</string>
+    <string name="location_title">إذن الموقع (القبلة والمواقيت)</string>
+    <string name="location_granted">ممنوح ✓ — القبلة والمواقيت يتحسبوا من موقعك الفعلي عند الضغط على «موقعي».</string>
+    <string name="location_missing">مش ممنوح — من غيره القبلة والمواقيت يتحسبوا من المدينة المختارة.</string>
+    <string name="location_button">منح إذن الموقع</string>
 </resources>

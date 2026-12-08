@@ -1182,3 +1182,114 @@ html.dark .apk-card {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* ============================================================
+   v2.3 — ملاءمة الهاتف ومناطق الأمان وتقليب الأذكار بالسحب
+   ============================================================ */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --bottom-nav-space: calc(96px + var(--safe-bottom));
+  --mini-player-space: 76px;
+}
+html, body {
+  min-height: 100dvh;
+}
+body {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+.app-shell {
+  min-height: 100dvh;
+  padding-bottom: var(--bottom-nav-space);
+}
+body.mini-player-open .app-shell {
+  padding-bottom: calc(var(--bottom-nav-space) + var(--mini-player-space));
+}
+.view-container {
+  padding: calc(16px + var(--safe-top)) 16px 24px;
+}
+.home-header {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.feature-card {
+  min-height: 126px;
+}
+.tasbih-screen {
+  min-height: min(74dvh, calc(100dvh - 190px - var(--safe-top) - var(--safe-bottom)));
+}
+.tafsir-panel {
+  bottom: calc(92px + var(--safe-bottom));
+}
+.mini-player {
+  bottom: calc(86px + var(--safe-bottom));
+  width: calc(100% - 28px - var(--safe-left) - var(--safe-right));
+}
+.bottom-nav {
+  bottom: calc(10px + var(--safe-bottom));
+  width: calc(100% - 24px - var(--safe-left) - var(--safe-right));
+}
+.book-modal {
+  padding: calc(18px + var(--safe-top)) 18px calc(18px + var(--safe-bottom));
+  overflow-y: auto;
+}
+.story-modal {
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: calc(16px + var(--safe-top)) 18px calc(20px + var(--safe-bottom));
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.story-modal > div:first-child,
+.story-footer {
+  flex: 0 0 auto;
+}
+.story-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.story-text.slide-next {
+  animation: story-slide-next 0.22s ease-out;
+}
+.story-text.slide-prev {
+  animation: story-slide-prev 0.22s ease-out;
+}
+@keyframes story-slide-next {
+  from { opacity: 0.35; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes story-slide-prev {
+  from { opacity: 0.35; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.audio-card.loading {
+  border-color: var(--gold-main);
+}
+.audio-card.error {
+  border-color: #C43B4B;
+}
+.radio-status {
+  font-size: 0.76rem;
+  font-weight: 700;
+  margin-top: 3px;
+  color: var(--gold-dark);
+}
+.radio-status.error {
+  color: #C43B4B;
+}
+@media (max-height: 760px) {
+  .feature-card { min-height: 112px; padding: 13px 12px; }
+  .feature-icon { font-size: 1.55rem; margin: 4px 0 2px; }
+  .compass-dial { width: 190px; height: 190px; }
+  .story-text { font-size: 1.55rem; line-height: 1.9; }
+  .story-tap-btn { width: 58px; height: 58px; }
+}

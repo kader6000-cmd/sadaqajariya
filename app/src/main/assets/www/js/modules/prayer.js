@@ -2,6 +2,11 @@ window.PrayerModule = (() => {
   let coords = { lat: 30.0444, lng: 31.2357, city: 'القاهرة، مصر' }; // Default Cairo
   let timings = null;
   let qiblaAngle = 136.2; // Default Cairo Qibla bearing
+  let locationSource = 'city'; // city | gps
+  let compassAttached = false;
+  let compassUsesAbsolute = false;
+  let lastHeading = null;
+  let magneticDeclination = 0; // درجات؛ الموجب شرقاً. يُقدَّر محلياً أدناه.
 
   // --- الأذان داخل التطبيق (جديد في v2.2) ---
   // يعمل فقط والتطبيق مفتوح؛ لا تنبيهات خلفية (لا خادم دفع).
@@ -68,9 +73,57 @@ window.PrayerModule = (() => {
     return (brng + 360) % 360;
   }
 
+  // تقدير تقريبي للانحراف المغناطيسي في مصر/الجزيرة والشام والمغرب.
+  // القيم صغيرة أصلاً (نحو 0–5 درجات في منطقة الاستخدام)؛ هذا تصحيح
+  // تقريبي لا ادعاء دقة مساحية، ويُعرض في الواجهة بوصفه تقريبياً.
+  // خارج المنطقة نترك التصحيح صفراً بدل اختراع قيمة.
+  function estimateDeclination(lat, lng) {
+    if (!(lat >= 12 && lat <= 37 && lng >= -17 && lng <= 60)) return 0;
+    // نقاط ارتكاز تقريبية للانحراف المغناطيسي (درجات، الموجب شرقاً)
+    // واستيفاء بعكس مربع المسافة بينها. تصحيح تقريبي فقط؛ البوصلة
+    // نفسها ومعايرتها أهم من كسر الدرجة هنا.
+    const anchors = [
+      [34.02, -6.84, -1.0], // الرباط
+      [30.04, 31.24, 4.4],  // القاهرة
+      [31.20, 29.92, 4.6],  // الإسكندرية
+      [31.95, 35.93, 4.0],  // عمّان
+      [31.77, 35.21, 4.2],  // القدس
+      [21.42, 39.83, 3.0],  // مكة
+      [24.47, 39.61, 3.2],  // المدينة
+      [24.71, 46.68, 2.5],  // الرياض
+      [29.38, 47.98, 2.8],  // الكويت
+      [25.20, 55.27, 1.5]   // دبي
+    ];
+    let weightSum = 0;
+    let valueSum = 0;
+    anchors.forEach(([aLat, aLng, value]) => {
+      const d2 = (lat - aLat) ** 2 + (lng - aLng) ** 2;
+      if (d2 < 0.0001) {
+        weightSum = 1;
+        valueSum = value;
+        return;
+      }
+      const w = 1 / d2;
+      weightSum += w;
+      valueSum += w * value;
+    });
+    return Math.max(-3, Math.min(6, valueSum / weightSum));
+  }
+
+  function normalizeHeading(deg) {
+    return ((deg % 360) + 360) % 360;
+  }
+
+  // heading مغناطيسي من الحساس -> heading حقيقي بعد تصحيح الانحراف.
+  function trueHeading(magneticHeading) {
+    return normalizeHeading(magneticHeading + magneticDeclination);
+  }
+
   async function fetchPrayerTimes() {
     qiblaAngle = calcQibla(coords.lat, coords.lng);
-    updateQiblaUI(0);
+    magneticDeclination = estimateDeclination(coords.lat, coords.lng);
+    updateQiblaUI(lastHeading || 0);
+    updateCompassStatus();
     const locLabel = document.getElementById('prayer-city-label');
     if (locLabel) locLabel.textContent = coords.city;
 
@@ -284,30 +337,103 @@ window.PrayerModule = (() => {
     if (kind && window.App) window.App.openAzkar(kind);
   }
 
+  function locationSourceText() {
+    return locationSource === 'gps'
+      ? 'من موقعك الفعلي (GPS)'
+      : `من المدينة المختارة (${coords.city})`;
+  }
+
+  function setCompassStatus(msg) {
+    const el = document.getElementById('compass-status');
+    if (el) el.textContent = msg;
+  }
+
+  function updateCompassStatus() {
+    if (!compassAttached) {
+      setCompassStatus(`زاوية القبلة محسوبة ${locationSourceText()}. اضغط «تحديد موقعي وتفعيل البوصلة» لتدوير البوصلة مع الهاتف.`);
+      return;
+    }
+    const kind = compassUsesAbsolute ? 'بوصلة مطلقة' : 'بوصلة الجهاز';
+    const decl = magneticDeclination
+      ? `، مع تصحيح تقريبي للانحراف المغناطيسي ${magneticDeclination.toFixed(1)}°`
+      : '';
+    setCompassStatus(`البوصلة مفعّلة (${kind}) والقبلة محسوبة ${locationSourceText()}${decl}.`);
+  }
+
   function updateQiblaUI(deviceHeading = 0) {
     const dial = document.getElementById('compass-dial');
     const needle = document.getElementById('qibla-needle');
     const degEl = document.getElementById('qibla-degree-text');
     if (dial) dial.style.transform = `rotate(${-deviceHeading}deg)`;
     if (needle) needle.style.transform = `rotate(${qiblaAngle}deg)`;
-    if (degEl) degEl.textContent = `زاوية القبلة: ${qiblaAngle.toFixed(1)}° من الشمال`;
-  }
-
-  function requestCompass() {
-    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-      DeviceOrientationEvent.requestPermission().then(state => {
-        if (state === 'granted') attachOrientation();
-      }).catch(() => {});
-    } else {
-      attachOrientation();
+    if (degEl) {
+      degEl.textContent = `زاوية القبلة: ${qiblaAngle.toFixed(1)}° من الشمال الحقيقي — ${locationSourceText()}`;
     }
   }
 
+  function headingFromEvent(e) {
+    if (typeof e.webkitCompassHeading === 'number' && Number.isFinite(e.webkitCompassHeading)) {
+      return e.webkitCompassHeading;
+    }
+    if (typeof e.alpha === 'number' && Number.isFinite(e.alpha)) {
+      // alpha يقاس عكس اتجاه عقارب الساعة من الشمال؛ heading = 360 - alpha.
+      // تعويض اتجاه الشاشة عند تدوير الهاتف.
+      const screenAngle = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number')
+        ? window.screen.orientation.angle
+        : (typeof window.orientation === 'number' ? window.orientation : 0);
+      return normalizeHeading(360 - e.alpha + screenAngle);
+    }
+    return null;
+  }
+
+  function onOrientation(e) {
+    const magnetic = headingFromEvent(e);
+    if (magnetic === null) return;
+    lastHeading = trueHeading(magnetic);
+    updateQiblaUI(lastHeading);
+  }
+
   function attachOrientation() {
-    window.addEventListener('deviceorientation', (e) => {
-      const heading = e.webkitCompassHeading || (e.alpha ? 360 - e.alpha : 0);
-      updateQiblaUI(heading);
+    if (compassAttached) {
+      updateCompassStatus();
+      return;
+    }
+    // نفضّل الحدث المطلق (مرجع أرضي ثابت) ونرجع للعادي عند غيابه.
+    // بعض المتصفحات تعرّف الاسم دون إرسال أحداث؛ لذلك نسجل الاثنين
+    // ونعطي الأولوية للمطلق عند وصوله، دون ازدواج مؤثر في التدوير.
+    let absoluteSeen = false;
+    window.addEventListener('deviceorientationabsolute', (e) => {
+      absoluteSeen = true;
+      compassUsesAbsolute = true;
+      onOrientation(e);
     });
+    window.addEventListener('deviceorientation', (e) => {
+      if (absoluteSeen) return;
+      // في iOS يكون webkitCompassHeading بوصلة حقيقية المرجع مغناطيسياً.
+      compassUsesAbsolute = !!(e && e.absolute);
+      onOrientation(e);
+    });
+    compassAttached = true;
+    updateCompassStatus();
+  }
+
+  function requestCompass() {
+    // طلب المستخدم: الموقع أولاً ثم البوصلة. نبدأ الاثنين من نفس الضغطة
+    // حتى لا يضيع إذن حساسات iOS الذي يحتاج إيماءة مستخدم.
+    detectGPS();
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(state => {
+        if (state === 'granted') attachOrientation();
+        else setCompassStatus('تم رفض إذن البوصلة — الزاوية المعروضة محسوبة من الموقع، ويمكنك الاتجاه بها يدوياً أو تفعيل الإذن من إعدادات المتصفح.');
+      }).catch(() => {
+        setCompassStatus('تعذّر تفعيل البوصلة على هذا الجهاز — الزاوية المعروضة محسوبة من الموقع ويمكنك الاتجاه بها يدوياً.');
+      });
+    } else if ('DeviceOrientationEvent' in window) {
+      attachOrientation();
+    } else {
+      setCompassStatus('هذا الجهاز/المتصفح لا يوفر بوصلة — الزاوية المعروضة محسوبة من الموقع ويمكنك الاتجاه بها يدوياً.');
+    }
   }
 
   function setGpsStatus(msg) {
@@ -317,31 +443,50 @@ window.PrayerModule = (() => {
 
   function detectGPS() {
     if (!navigator.geolocation) {
-      setGpsStatus('المتصفح لا يدعم تحديد الموقع — اختر مدينتك من القائمة.');
+      locationSource = 'city';
+      setGpsStatus('المتصفح لا يدعم تحديد الموقع — القبلة والمواقيت محسوبة من المدينة المختارة، ويمكنك تغييرها من القائمة.');
+      updateQiblaUI(lastHeading || 0);
+      updateCompassStatus();
       return;
     }
-    setGpsStatus('جاري تحديد موقعك...');
+    setGpsStatus('جاري تحديد موقعك لحساب المواقيت واتجاه القبلة…');
     navigator.geolocation.getCurrentPosition((pos) => {
       coords = { lat: pos.coords.latitude, lng: pos.coords.longitude, city: 'موقعك الحالي (GPS)' };
-      setGpsStatus('تم تحديد موقعك ✓ — مواقيت الصلاة الآن حسب موقعك الحالي.');
+      locationSource = 'gps';
+      const accuracy = pos.coords && Number.isFinite(pos.coords.accuracy)
+        ? ` (دقة تقريبية ±${Math.round(pos.coords.accuracy)} متر)`
+        : '';
+      setGpsStatus(`تم تحديد موقعك ✓${accuracy} — المواقيت وزاوية القبلة الآن من موقعك الفعلي.`);
       fetchPrayerTimes();
     }, (err) => {
-      let msg = 'تعذّر تحديد الموقع — تأكد من تفعيل خدمة الموقع في الهاتف والسماح للمتصفح، أو اختر مدينتك من القائمة.';
-      if (err && err.code === 1) msg = 'تم رفض إذن الموقع — فعّل الإذن من إعدادات المتصفح لهذا الموقع، أو اختر مدينتك من القائمة.';
-      else if (err && err.code === 3) msg = 'انتهت مهلة تحديد الموقع — حاول مرة أخرى أو اختر مدينتك من القائمة.';
+      locationSource = 'city';
+      let msg = `تعذّر تحديد الموقع — القبلة والمواقيت محسوبة من المدينة المختارة (${coords.city}). تأكد من تفعيل خدمة الموقع والسماح للتطبيق، أو اختر مدينتك من القائمة.`;
+      if (err && err.code === 1) msg = `تم رفض إذن الموقع — القبلة والمواقيت محسوبة من المدينة المختارة (${coords.city}). فعّل إذن الموقع للتطبيق من إعدادات الهاتف، أو اختر مدينتك من القائمة.`;
+      else if (err && err.code === 3) msg = `انتهت مهلة تحديد الموقع — القبلة والمواقيت محسوبة من المدينة المختارة (${coords.city}). حاول مرة أخرى أو اختر مدينتك من القائمة.`;
       setGpsStatus(msg);
-    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+      qiblaAngle = calcQibla(coords.lat, coords.lng);
+      magneticDeclination = estimateDeclination(coords.lat, coords.lng);
+      updateQiblaUI(lastHeading || 0);
+      updateCompassStatus();
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   }
 
   function selectCity(idx) {
     coords = CITIES[Number(idx)] || CITIES[0];
+    locationSource = 'city';
+    try { localStorage.setItem('sj_city_index', String(Number(idx) || 0)); } catch (e) {}
+    setGpsStatus(`المواقيت والقبلة محسوبة من المدينة المختارة (${coords.city}) — اضغط «موقعي» للحساب من GPS.`);
     fetchPrayerTimes();
   }
 
   function init() {
     const sel = document.getElementById('city-select');
+    let savedCity = 0;
+    try { savedCity = Number(localStorage.getItem('sj_city_index')) || 0; } catch (e) {}
+    if (CITIES[savedCity]) coords = CITIES[savedCity];
     if (sel) {
       sel.innerHTML = CITIES.map((c, i) => `<option value="${i}">${c.city}</option>`).join('');
+      sel.value = String(CITIES[savedCity] ? savedCity : 0);
       sel.addEventListener('change', (e) => selectCity(e.target.value));
     }
     const adhanToggle = document.getElementById('adhan-toggle');
@@ -357,5 +502,5 @@ window.PrayerModule = (() => {
     }, 1000);
   }
 
-  return { init, detectGPS, requestCompass, updateQiblaUI, toggleAdhan, testAdhan, stopAdhan, playAdhanFromFallback, dismissAzkarReminder, openReminderAzkar, toMins, pickReminder };
+  return { init, detectGPS, requestCompass, updateQiblaUI, toggleAdhan, testAdhan, stopAdhan, playAdhanFromFallback, dismissAzkarReminder, openReminderAzkar, toMins, pickReminder, calcQibla, estimateDeclination, trueHeading };
 })();

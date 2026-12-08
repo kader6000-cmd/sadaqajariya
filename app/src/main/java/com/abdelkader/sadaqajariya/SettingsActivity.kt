@@ -19,6 +19,8 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -50,11 +52,14 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var btnExactAlarm: Button
     private lateinit var notifStatus: TextView
     private lateinit var btnNotif: Button
+    private lateinit var locationStatus: TextView
+    private lateinit var btnLocation: Button
     private lateinit var nextPrayerText: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+        applyWindowInsets()
         prefs = PrayerPrefs(this)
 
         switchMaster = findViewById(R.id.switch_master)
@@ -68,6 +73,8 @@ class SettingsActivity : ComponentActivity() {
         btnExactAlarm = findViewById(R.id.btn_exact_alarm)
         notifStatus = findViewById(R.id.notif_status)
         btnNotif = findViewById(R.id.btn_notif)
+        locationStatus = findViewById(R.id.location_status)
+        btnLocation = findViewById(R.id.btn_location)
         nextPrayerText = findViewById(R.id.next_prayer_text)
 
         // --- الحالات المحفوظة ---
@@ -123,6 +130,17 @@ class SettingsActivity : ComponentActivity() {
             }
         }
 
+        btnLocation.setOnClickListener {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ),
+                REQUEST_LOCATION
+            )
+        }
+
         findViewById<Button>(R.id.btn_test_adhan).setOnClickListener {
             AdhanService.start(this, Prayers.arabicName(Prayers.FAJR), isTest = true)
         }
@@ -147,7 +165,28 @@ class SettingsActivity : ComponentActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_NOTIFICATIONS) refreshStatuses()
+        if (requestCode == REQUEST_NOTIFICATIONS || requestCode == REQUEST_LOCATION) {
+            refreshStatuses()
+        }
+    }
+
+    private fun applyWindowInsets() {
+        val root = findViewById<View>(R.id.settings_root)
+        val basePadding = (20 * resources.displayMetrics.density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(
+                basePadding + bars.left,
+                basePadding + bars.top,
+                basePadding + bars.right,
+                basePadding + bars.bottom
+            )
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.requestApplyInsets(root)
     }
 
     private fun bindPrayerSwitch(switch: Switch, prayerKey: String) {
@@ -196,6 +235,22 @@ class SettingsActivity : ComponentActivity() {
                 btnNotif.visibility = View.VISIBLE
             }
         }
+
+        // الموقع (GPS للقبلة والمواقيت داخل الويب)
+        val locationGranted =
+            ContextCompat.checkSelfPermission(
+                this, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(
+                this, Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        if (locationGranted) {
+            locationStatus.setText(R.string.location_granted)
+            btnLocation.visibility = View.GONE
+        } else {
+            locationStatus.setText(R.string.location_missing)
+            btnLocation.visibility = View.VISIBLE
+        }
     }
 
     /** الصلاة الجاية من آخر مواقيت اتجلبت (اليوم أو بكرة). */
@@ -241,5 +296,6 @@ class SettingsActivity : ComponentActivity() {
 
     companion object {
         private const val REQUEST_NOTIFICATIONS = 2
+        private const val REQUEST_LOCATION = 3
     }
 }

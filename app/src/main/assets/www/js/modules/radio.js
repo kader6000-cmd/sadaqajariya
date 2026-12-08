@@ -1,10 +1,34 @@
 window.RadioModule = (() => {
   const audio = new Audio();
+  audio.preload = 'none';
+
   let currentId = null;
   let currentTitle = '';
   let currentSub = '';
-  let isPlaying = false;
+  // idle | loading | playing | paused | error — لا نعرض «يعمل» قبل حدث playing فعلي.
+  let status = 'idle';
+  let statusMessage = '';
+  let urlQueue = [];
+  let attemptGeneration = 0;
+  let loadingTimer = null;
   let selectedReciter = window.QURAN_RECITERS[0];
+
+  function isPlaying() {
+    return status === 'playing';
+  }
+
+  function clearLoadingTimer() {
+    if (loadingTimer) clearTimeout(loadingTimer);
+    loadingTimer = null;
+  }
+
+  function statusText() {
+    if (status === 'loading') return 'جاري الاتصال بالبث…';
+    if (status === 'playing') return 'يعمل الآن';
+    if (status === 'paused') return 'متوقف مؤقتاً';
+    if (status === 'error') return statusMessage || 'تعذّر تشغيل البث — حاول مرة أخرى';
+    return currentSub;
+  }
 
   function updateMiniPlayer() {
     const bar = document.getElementById('mini-player');
@@ -15,66 +39,168 @@ window.RadioModule = (() => {
 
     if (currentId) {
       bar.classList.add('visible');
+      document.body.classList.add('mini-player-open');
       titleEl.textContent = currentTitle;
-      subEl.textContent = currentSub;
-      btn.textContent = isPlaying ? '⏸' : '▶';
+      subEl.textContent = status === 'idle' ? currentSub : statusText();
+      btn.textContent = status === 'playing' ? '⏸' : (status === 'loading' ? '…' : '▶');
+      btn.setAttribute('aria-label', status === 'playing' ? 'إيقاف مؤقت' : 'تشغيل');
     } else {
       bar.classList.remove('visible');
+      document.body.classList.remove('mini-player-open');
     }
   }
 
-  function playStream(id, url, title, sub) {
-    if (currentId === id && isPlaying) {
-      audio.pause();
-      isPlaying = false;
-    } else {
-      if (currentId !== id) {
-        audio.src = url;
-      }
-      audio.play().catch(() => {});
-      currentId = id;
-      currentTitle = title;
-      currentSub = sub;
-      isPlaying = true;
-    }
+  function refreshUI() {
     updateMiniPlayer();
     renderRadios();
+  }
+
+  function setStatus(next, message) {
+    status = next;
+    statusMessage = message || '';
+    refreshUI();
+  }
+
+  function failCurrentAttempt(generation, message) {
+    if (generation !== attemptGeneration || !currentId) return;
+    clearLoadingTimer();
+    if (urlQueue.length) {
+      startNextUrl(generation);
+      return;
+    }
+    audio.pause();
+    setStatus('error', message || 'تعذّر تشغيل البث — تحقق من الاتصال وحاول مرة أخرى');
+  }
+
+  function startNextUrl(generation) {
+    const url = urlQueue.shift();
+    if (!url) {
+      failCurrentAttempt(generation);
+      return;
+    }
+
+    status = 'loading';
+    statusMessage = '';
+    refreshUI();
+
+    clearLoadingTimer();
+    loadingTimer = setTimeout(() => {
+      // مهلة سخية لبدء HLS على اتصال بطيء، لكنها لا تترك واجهة «يعمل» كاذبة.
+      failCurrentAttempt(generation, 'انتهت مهلة الاتصال بالبث — حاول مرة أخرى');
+    }, 20000);
+
+    try {
+      audio.pause();
+      audio.src = url;
+      audio.load();
+      const promise = audio.play();
+      if (promise && promise.catch) {
+        promise.catch((err) => {
+          // AbortError يحدث عند تبديل المحطة/الإيقاف أثناء بدء التشغيل؛ ليس فشل بث.
+          if (err && err.name === 'AbortError') return;
+          failCurrentAttempt(generation);
+        });
+      }
+    } catch (e) {
+      failCurrentAttempt(generation);
+    }
+  }
+
+  function orderedUrls(url, fallbackUrl) {
+    const urls = [url, fallbackUrl].filter(Boolean);
+    // داخل تطبيق أندرويد (file://) نفضّل MP3 الخفيف؛ إذاعة القاهرة/الرياض
+    // تحوّل Radiojar إلى HTTP، والتطبيق يسمح بهذا النطاق فقط عبر إعدادات الشبكة.
+    // على الويب HTTPS نبدأ ببث HLS حتى لا يحجبه المتصفح كمحتوى مختلط.
+    if (window.location.protocol === 'file:' && urls.length > 1) urls.reverse();
+    return [...new Set(urls)];
+  }
+
+  function playStream(id, url, title, sub, fallbackUrl) {
+    if (currentId === id && status === 'playing') {
+      attemptGeneration++;
+      clearLoadingTimer();
+      audio.pause();
+      setStatus('paused');
+      return;
+    }
+    if (currentId === id && status === 'loading') return;
+
+    currentId = id;
+    currentTitle = title;
+    currentSub = sub;
+    urlQueue = orderedUrls(url, fallbackUrl);
+    const generation = ++attemptGeneration;
+    startNextUrl(generation);
+  }
+
+  function playRadio(id) {
+    const station = window.QURAN_RADIOS.find(r => r.id === id);
+    if (!station) return;
+    playStream(
+      station.id,
+      station.url,
+      station.name,
+      `إذاعة مباشرة — ${station.country}`,
+      station.fallbackUrl
+    );
   }
 
   function togglePlay() {
     if (!currentId) return;
-    if (isPlaying) {
+    if (status === 'playing' || status === 'loading') {
+      attemptGeneration++;
+      clearLoadingTimer();
       audio.pause();
-      isPlaying = false;
-    } else {
-      audio.play().catch(() => {});
-      isPlaying = true;
+      setStatus('paused');
+      return;
     }
-    updateMiniPlayer();
-    renderRadios();
+
+    // إعادة المحاولة بعد خطأ/إيقاف تبدأ من قائمة روابط المحطة الحالية إن كانت إذاعة.
+    const station = window.QURAN_RADIOS.find(r => r.id === currentId);
+    if (station) {
+      playRadio(station.id);
+      return;
+    }
+    const generation = ++attemptGeneration;
+    urlQueue = audio.src ? [audio.src] : [];
+    startNextUrl(generation);
   }
 
   function closePlayer() {
+    attemptGeneration++;
+    clearLoadingTimer();
     audio.pause();
-    audio.src = '';
+    audio.removeAttribute('src');
+    audio.load();
     currentId = null;
-    isPlaying = false;
-    updateMiniPlayer();
-    renderRadios();
+    currentTitle = '';
+    currentSub = '';
+    status = 'idle';
+    statusMessage = '';
+    urlQueue = [];
+    refreshUI();
   }
 
   function renderRadios() {
     const el = document.getElementById('radios-list');
     if (!el) return;
     el.innerHTML = window.QURAN_RADIOS.map(r => {
-      const active = currentId === r.id && isPlaying;
+      const isCurrent = currentId === r.id;
+      const active = isCurrent && status === 'playing';
+      const loading = isCurrent && status === 'loading';
+      const error = isCurrent && status === 'error';
+      const icon = active ? '⏸' : (loading ? '…' : (error ? '↻' : '▶'));
+      const note = isCurrent && status !== 'idle'
+        ? `<div class="radio-status ${error ? 'error' : ''}">${statusText()}</div>`
+        : '';
       return `
-        <div class="audio-card ${active ? 'playing' : ''}">
+        <div class="audio-card ${active ? 'playing' : ''} ${loading ? 'loading' : ''} ${error ? 'error' : ''}">
           <div>
             <div style="font-weight:800;font-size:0.95rem;">${r.name}</div>
             <div style="font-size:0.78rem;color:var(--text-secondary);">${r.country} · <span style="color:var(--gold-dark);font-weight:700;">${r.badge}</span></div>
+            ${note}
           </div>
-          <button class="play-circle" onclick="RadioModule.playStream('${r.id}','${r.url}','${r.name}','إذاعة مباشرة — ${r.country}')">${active ? '⏸' : '▶'}</button>
+          <button class="play-circle" aria-label="${active ? 'إيقاف' : 'تشغيل'} ${r.name}" onclick="RadioModule.playRadio('${r.id}')">${icon}</button>
         </div>
       `;
     }).join('');
@@ -139,11 +265,36 @@ window.RadioModule = (() => {
   function init() {
     renderRadios();
     renderReciters();
+
+    audio.addEventListener('playing', () => {
+      clearLoadingTimer();
+      if (currentId) setStatus('playing');
+    });
+    audio.addEventListener('waiting', () => {
+      if (currentId && status === 'playing') setStatus('loading');
+    });
+    audio.addEventListener('error', () => {
+      if (!currentId || status === 'paused' || status === 'idle') return;
+      failCurrentAttempt(attemptGeneration);
+    });
     audio.addEventListener('ended', () => {
-      isPlaying = false;
-      updateMiniPlayer();
+      clearLoadingTimer();
+      if (currentId) setStatus('paused');
     });
   }
 
-  return { init, playStream, togglePlay, closePlayer, openReciter, backToReciters, switchAudioTab, playSurahWithDefaultReciter };
+  return {
+    init,
+    playStream,
+    playRadio,
+    togglePlay,
+    closePlayer,
+    openReciter,
+    backToReciters,
+    switchAudioTab,
+    playSurahWithDefaultReciter,
+    // للاختبارات فقط: ترتيب الروابط وحالة المشغل دون كشف عنصر الصوت.
+    _orderedUrls: orderedUrls,
+    _status: () => status
+  };
 })();

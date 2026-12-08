@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#C69335" />
   <title>صدقة جارية — القرآن الكريم والأذكار ومواقيت الصلاة</title>
   <link rel="manifest" href="./manifest.json" />
@@ -202,7 +202,7 @@
           <div style="font-weight:800;font-size:1rem;">ℹ️ حول التطبيق</div>
           <div style="color:var(--gold-dark);font-weight:800;font-size:0.95rem;margin-top:8px;">صدقة جارية ابتغاء مرضاة الله</div>
           <div style="font-size:0.86rem;line-height:1.8;color:var(--text-secondary);margin-top:6px;">القرآن الكريم والأذكار ومواقيت الصلاة والأحاديث والكتب الإسلامية في تطبيق واحد — نسأل الله أن يتقبله صدقة جارية نافعة.</div>
-          <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:8px;">الإصدار 2.2</div>
+          <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:8px;">الإصدار 2.3</div>
         </div>
       </section>
 
@@ -362,7 +362,7 @@
               <div style="font-weight:800;font-size:1rem;">🧭 بوصلة اتجاه القبلة</div>
               <div id="qibla-degree-text" style="font-size:0.8rem;color:var(--text-secondary);">زاوية القبلة: 136.2°</div>
             </div>
-            <button class="btn-primary" style="padding:7px 12px;font-size:0.8rem;" onclick="PrayerModule.requestCompass()">تفعيل البوصلة</button>
+            <button class="btn-primary" style="padding:7px 12px;font-size:0.8rem;" onclick="PrayerModule.requestCompass()">تحديد موقعي وتفعيل البوصلة</button>
           </div>
           <div class="compass-wrap">
             <div id="compass-dial" class="compass-dial">
@@ -375,8 +375,11 @@
                 <div class="needle-line"></div>
               </div>
             </div>
-            <div style="font-size:0.76rem;color:var(--text-secondary);margin-top:10px;text-align:center;">
-              أمسك الهاتف بشكل أفقي واتجه نحو رمز الكعبة المشرفة
+            <div id="compass-status" style="font-size:0.78rem;color:var(--text-secondary);margin-top:10px;text-align:center;line-height:1.7;">
+              اضغط «تحديد موقعي وتفعيل البوصلة» لحساب القبلة من موقعك الفعلي.
+            </div>
+            <div style="font-size:0.76rem;color:var(--text-secondary);margin-top:4px;text-align:center;line-height:1.7;">
+              أمسك الهاتف بشكل أفقي واتجه نحو رمز الكعبة المشرفة — وحرّكه على شكل رقم 8 لمعايرة البوصلة عند الحاجة.
             </div>
           </div>
         </div>
@@ -715,9 +718,9 @@
   </div>
 
   <!-- تذييل التطبيق -->
-  <footer style="text-align:center;padding:22px 16px 110px;color:var(--text-secondary);font-size:0.8rem;line-height:1.9;">
+  <footer style="text-align:center;padding:22px 16px calc(118px + env(safe-area-inset-bottom, 0px));color:var(--text-secondary);font-size:0.8rem;line-height:1.9;">
     <div>صدقة جارية — نسأل الله أن يجعله صدقة جارية نافعة للجميع</div>
-    <div style="font-weight:700;color:var(--gold-dark);">الإصدار 2.2</div>
+    <div style="font-weight:700;color:var(--gold-dark);">الإصدار 2.3</div>
   </footer>
 
   <!-- نافذة تفاصيل الكتاب -->

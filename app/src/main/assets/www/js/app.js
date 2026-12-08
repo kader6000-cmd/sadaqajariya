@@ -7,6 +7,8 @@ window.App = (() => {
   let currentStoryKey = 'sleep';
   let currentStoryIdx = 0;
   let currentTapCount = 0;
+  let swipeStart = null;
+  let suppressClickUntil = 0;
 
   function navigate(viewId) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -31,11 +33,18 @@ window.App = (() => {
     renderStorySlide();
   }
 
-  function renderStorySlide() {
+  function renderStorySlide(direction) {
     const data = window.AZKAR_DATA[currentStoryKey];
     const item = data.items[currentStoryIdx];
     document.getElementById('story-title').textContent = data.title;
-    document.getElementById('story-text').textContent = item.text;
+    const storyText = document.getElementById('story-text');
+    storyText.textContent = item.text;
+    storyText.classList.remove('slide-next', 'slide-prev');
+    if (direction) {
+      // إعادة تشغيل الحركة حتى عند التنقل المتتابع في الاتجاه نفسه.
+      void storyText.offsetWidth;
+      storyText.classList.add(direction > 0 ? 'slide-next' : 'slide-prev');
+    }
     document.getElementById('story-note').textContent = item.note;
     document.getElementById('story-tap-btn').textContent = `${currentTapCount}/${item.count}`;
 
@@ -68,8 +77,55 @@ window.App = (() => {
     if (next >= 0 && next < data.items.length) {
       currentStoryIdx = next;
       currentTapCount = 0;
-      renderStorySlide();
+      renderStorySlide(delta);
+      return true;
     }
+    return false;
+  }
+
+  // عربياً كالكتاب: السحب يميناً = التالي، والسحب يساراً = السابق.
+  // لا نعتبر الحركة سحباً إلا إذا كانت أفقية بوضوح، حتى لا نكسر التمرير العمودي.
+  function swipeDirection(dx, dy) {
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.5) return 0;
+    return dx > 0 ? 1 : -1;
+  }
+
+  function attachAzkarSwipe() {
+    const modal = document.getElementById('story-modal');
+    if (!modal || modal.dataset.swipeReady) return;
+    modal.dataset.swipeReady = '1';
+
+    modal.addEventListener('touchstart', (e) => {
+      if (!modal.classList.contains('open') || e.touches.length !== 1) {
+        swipeStart = null;
+        return;
+      }
+      const t = e.touches[0];
+      swipeStart = { x: t.clientX, y: t.clientY, time: Date.now() };
+    }, { passive: true });
+
+    modal.addEventListener('touchend', (e) => {
+      if (!swipeStart || !e.changedTouches.length) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - swipeStart.x;
+      const dy = t.clientY - swipeStart.y;
+      const elapsed = Date.now() - swipeStart.time;
+      swipeStart = null;
+      const direction = elapsed <= 900 ? swipeDirection(dx, dy) : 0;
+      if (!direction) return;
+      // السحب لا يُحسب ضغطة عدّ ولا يفعّل زراً كان تحت الإصبع.
+      suppressClickUntil = Date.now() + 450;
+      nextStory(direction);
+    }, { passive: true });
+
+    modal.addEventListener('touchcancel', () => { swipeStart = null; }, { passive: true });
+
+    modal.addEventListener('click', (e) => {
+      if (Date.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
   }
 
   function shareCurrentZikr() {
@@ -140,6 +196,7 @@ window.App = (() => {
     window.BooksModule.init();
     window.ZakatModule.init();
     renderAsma();
+    attachAzkarSwipe();
 
     // زر تحميل تطبيق أندرويد (بطاقة الرئيسية) — الرابط من ثابت واحد
     const apkBtn = document.getElementById('apk-download-btn');
@@ -151,7 +208,7 @@ window.App = (() => {
     }
   }
 
-  return { init, navigate, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, showAsmaMeaning, toggleTheme };
+  return { init, navigate, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, showAsmaMeaning, toggleTheme, swipeDirection };
 })();
 
 document.addEventListener('DOMContentLoaded', () => window.App.init());
