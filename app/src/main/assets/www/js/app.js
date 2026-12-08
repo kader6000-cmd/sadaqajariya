@@ -2,6 +2,8 @@
 // يشير إلى أحدث إصدار على GitHub Releases؛ يعمل فور إنشاء أول إصدار.
 const APK_DOWNLOAD_URL = 'https://github.com/kader6000-cmd/sadaqajariya/releases/latest/download/sadaqa-jariya.apk';
 window.APK_DOWNLOAD_URL = APK_DOWNLOAD_URL;
+const WEB_APP_URL = 'https://kader6000-cmd.github.io/sadaqa-jariya/';
+window.WEB_APP_URL = WEB_APP_URL;
 
 window.App = (() => {
   let currentStoryKey = 'sleep';
@@ -11,6 +13,8 @@ window.App = (() => {
   let suppressClickUntil = 0;
 
   function navigate(viewId) {
+    // مغادرة المصحف توقف تلاوة السورة؛ الإذاعة المباشرة تستمر عمداً.
+    if (viewId !== 'quran' && window.QuranModule) window.QuranModule.stopSurahAudio();
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     const target = document.getElementById(`view-${viewId}`);
     if (target) target.classList.add('active');
@@ -140,6 +144,67 @@ window.App = (() => {
     }
   }
 
+  function shareAppText() {
+    return [
+      '🌙 تطبيق صدقة جارية — القرآن الكريم والأذكار ومواقيت الصلاة والأحاديث والكتب الإسلامية',
+      'صدقة جارية ابتغاء مرضاة الله',
+      `🌐 نسخة الويب: ${WEB_APP_URL}`,
+      `📱 تطبيق أندرويد: ${APK_DOWNLOAD_URL}`,
+      'شاركه مع من تحب، فالدال على الخير كفاعله.'
+    ].join('\n');
+  }
+
+  let shareToastTimer = null;
+  function showShareConfirmation(message) {
+    const status = document.getElementById('share-status');
+    if (status) status.textContent = message;
+    const toast = document.getElementById('share-toast');
+    if (toast) {
+      toast.textContent = message;
+      toast.classList.add('visible');
+      if (shareToastTimer) clearTimeout(shareToastTimer);
+      shareToastTimer = setTimeout(() => toast.classList.remove('visible'), 3200);
+    }
+  }
+
+  async function copyShareText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      if (!document.execCommand('copy')) throw new Error('copy failed');
+    } finally {
+      document.body.removeChild(ta);
+    }
+  }
+
+  async function shareApp() {
+    const text = shareAppText();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'تطبيق صدقة جارية', text });
+        showShareConfirmation('جزاك الله خيراً على المشاركة 🤲');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        // أي فشل آخر: نرجع للنسخ بدل ترك المستخدم بلا نتيجة.
+      }
+    }
+    try {
+      await copyShareText(text);
+      showShareConfirmation('تم نسخ نص المشاركة ✓ الصقه في أي مكان');
+    } catch (e) {
+      showShareConfirmation('تعذّر النسخ تلقائياً — انسخ رابط الويب من شريط العنوان');
+    }
+  }
+
   function closeAzkar() {
     document.getElementById('story-modal').classList.remove('open');
   }
@@ -180,6 +245,10 @@ window.App = (() => {
   }
 
   function init() {
+    // زر إعدادات أندرويد الأصلي أعلى اليسار؛ الويب يحجز له مساحة.
+    if (window.location.protocol === 'file:' || /; wv\)/.test(navigator.userAgent || '')) {
+      document.body.classList.add('native-app');
+    }
     let saved = null;
     try { saved = localStorage.getItem('sj_theme'); } catch (e) {}
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -198,6 +267,12 @@ window.App = (() => {
     renderAsma();
     attachAzkarSwipe();
 
+    // فتح مباشر للأذكار من إشعار أندرويد: ?azkar=morning أو evening
+    try {
+      const azkar = new URLSearchParams(window.location.search).get('azkar');
+      if (azkar === 'morning' || azkar === 'evening') openAzkar(azkar);
+    } catch (e) {}
+
     // زر تحميل تطبيق أندرويد (بطاقة الرئيسية) — الرابط من ثابت واحد
     const apkBtn = document.getElementById('apk-download-btn');
     if (apkBtn) apkBtn.href = APK_DOWNLOAD_URL;
@@ -208,7 +283,7 @@ window.App = (() => {
     }
   }
 
-  return { init, navigate, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, showAsmaMeaning, toggleTheme, swipeDirection };
+  return { init, navigate, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, showAsmaMeaning, toggleTheme, swipeDirection };
 })();
 
 document.addEventListener('DOMContentLoaded', () => window.App.init());

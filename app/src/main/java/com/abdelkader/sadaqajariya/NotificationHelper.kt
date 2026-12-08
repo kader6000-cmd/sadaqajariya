@@ -16,6 +16,7 @@ import androidx.core.app.NotificationManagerCompat
 object NotificationHelper {
 
     const val CHANNEL_ID = "adhan_channel"
+    const val REMINDER_CHANNEL_ID = "reminder_channel"
     const val NOTIFICATION_ID = 1001
 
     fun createChannel(context: Context) {
@@ -30,6 +31,14 @@ object NotificationHelper {
         }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(channel)
+        val reminder = NotificationChannel(
+            REMINDER_CHANNEL_ID,
+            context.getString(R.string.reminder_channel_name),
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = context.getString(R.string.reminder_channel_desc)
+        }
+        manager.createNotificationChannel(reminder)
     }
 
     fun buildNotification(
@@ -84,6 +93,64 @@ object NotificationHelper {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         } catch (e: SecurityException) {
             // إذن الإشعارات مش ممنوح (Android 13+) — مفيش حاجة نعملها هنا.
+        }
+    }
+
+    /** تنبيه قبل الأذان: «باقي X دقائق على صلاة Y». */
+    fun showPreAdhanNotification(context: Context, prayerKey: String, prayerName: String, minutes: Int) {
+        createChannel(context)
+        val openApp = PendingIntent.getActivity(
+            context, 10,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, REMINDER_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(context.getString(R.string.pre_adhan_fmt, minutes, prayerName))
+            .setContentText(context.getString(R.string.pre_adhan_body))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setContentIntent(openApp)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context)
+                .notify(1100 + Prayers.requestCode(prayerKey), notification)
+        } catch (e: SecurityException) {
+        }
+    }
+
+    /** تذكير أذكار الصباح/المساء؛ الضغط يفتح الأذكار مباشرة. */
+    fun showAzkarNotification(context: Context, kind: String) {
+        createChannel(context)
+        val isMorning = kind == PrayerScheduler.AZKAR_MORNING
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_OPEN_AZKAR, kind)
+        }
+        val openApp = PendingIntent.getActivity(
+            context, if (isMorning) 20 else 21, openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, REMINDER_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(
+                context.getString(
+                    if (isMorning) R.string.azkar_morning_title else R.string.azkar_evening_title
+                )
+            )
+            .setContentText(context.getString(R.string.azkar_reminder_body))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setContentIntent(openApp)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context)
+                .notify(if (isMorning) 1200 else 1201, notification)
+        } catch (e: SecurityException) {
         }
     }
 

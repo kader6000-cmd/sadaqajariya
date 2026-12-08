@@ -10,13 +10,16 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Opens the native prayer-alarm settings. The web UI itself is untouched. -->
+    <!-- Native settings: top-left, small + translucent, clear of the bottom nav.
+         The web UI reserves native-only top space so it never covers headers. -->
     <ImageButton
         android:id="@+id/settings_button"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|left"
+        android:layout_margin="10dp"
+        android:alpha="0.82"
+        android:padding="8dp"
         android:background="@drawable/bg_round_button"
         android:contentDescription="@string/settings_title"
         android:src="@android:drawable/ic_menu_preferences"

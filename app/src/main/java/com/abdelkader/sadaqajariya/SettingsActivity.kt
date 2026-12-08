@@ -2,6 +2,7 @@ package com.abdelkader.sadaqajariya
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -55,6 +56,12 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var locationStatus: TextView
     private lateinit var btnLocation: Button
     private lateinit var nextPrayerText: TextView
+    private lateinit var preAdhanSpinner: Spinner
+    private lateinit var adhanVoiceSpinner: Spinner
+    private lateinit var switchAzkarMorning: Switch
+    private lateinit var switchAzkarEvening: Switch
+    private lateinit var btnAzkarMorningTime: Button
+    private lateinit var btnAzkarEveningTime: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,6 +83,12 @@ class SettingsActivity : ComponentActivity() {
         locationStatus = findViewById(R.id.location_status)
         btnLocation = findViewById(R.id.btn_location)
         nextPrayerText = findViewById(R.id.next_prayer_text)
+        preAdhanSpinner = findViewById(R.id.pre_adhan_spinner)
+        adhanVoiceSpinner = findViewById(R.id.adhan_voice_spinner)
+        switchAzkarMorning = findViewById(R.id.switch_azkar_morning)
+        switchAzkarEvening = findViewById(R.id.switch_azkar_evening)
+        btnAzkarMorningTime = findViewById(R.id.btn_azkar_morning_time)
+        btnAzkarEveningTime = findViewById(R.id.btn_azkar_evening_time)
 
         // --- الحالات المحفوظة ---
         switchMaster.isChecked = prefs.masterEnabled
@@ -87,10 +100,35 @@ class SettingsActivity : ComponentActivity() {
 
         citySpinner.adapter = ArrayAdapter(
             this,
-            android.R.layout.simple_spinner_dropdown_item,
+            R.layout.spinner_item,
             Cities.NAMES
         )
+        (citySpinner.adapter as ArrayAdapter<*>).setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         citySpinner.setSelection(prefs.cityIndex)
+
+        preAdhanSpinner.adapter = ArrayAdapter(
+            this,
+            R.layout.spinner_item,
+            PRE_ADHAN_LABELS
+        )
+        (preAdhanSpinner.adapter as ArrayAdapter<*>).setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        preAdhanSpinner.setSelection(
+            PRE_ADHAN_VALUES.indexOf(prefs.preAdhanMinutes).coerceAtLeast(0)
+        )
+
+        adhanVoiceSpinner.adapter = ArrayAdapter(
+            this,
+            R.layout.spinner_item,
+            ADHAN_VOICE_LABELS
+        )
+        (adhanVoiceSpinner.adapter as ArrayAdapter<*>).setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        adhanVoiceSpinner.setSelection(
+            ADHAN_VOICE_IDS.indexOf(prefs.adhanVoice).coerceAtLeast(0)
+        )
+
+        switchAzkarMorning.isChecked = prefs.azkarMorningEnabled
+        switchAzkarEvening.isChecked = prefs.azkarEveningEnabled
+        refreshAzkarTimeButtons()
 
         // --- المستمعين ---
         switchMaster.setOnCheckedChangeListener { _, checked ->
@@ -112,6 +150,44 @@ class SettingsActivity : ComponentActivity() {
             }
 
             override fun onNothingSelected(parent: AdapterView<*>) {}
+        }
+
+        preAdhanSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, pos: Int, id: Long) {
+                if (initializing) return
+                prefs.preAdhanMinutes = PRE_ADHAN_VALUES[pos]
+                applyAndReschedule()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) {}
+        }
+
+        adhanVoiceSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, pos: Int, id: Long) {
+                if (initializing) return
+                prefs.adhanVoice = ADHAN_VOICE_IDS[pos]
+                Toast.makeText(this@SettingsActivity, R.string.settings_saved, Toast.LENGTH_SHORT).show()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) {}
+        }
+
+        switchAzkarMorning.setOnCheckedChangeListener { _, checked ->
+            if (initializing) return@setOnCheckedChangeListener
+            prefs.azkarMorningEnabled = checked
+            applyAndReschedule()
+        }
+        switchAzkarEvening.setOnCheckedChangeListener { _, checked ->
+            if (initializing) return@setOnCheckedChangeListener
+            prefs.azkarEveningEnabled = checked
+            applyAndReschedule()
+        }
+
+        btnAzkarMorningTime.setOnClickListener {
+            pickAzkarTime(isMorning = true)
+        }
+        btnAzkarEveningTime.setOnClickListener {
+            pickAzkarTime(isMorning = false)
         }
 
         btnExactAlarm.setOnClickListener {
@@ -195,6 +271,36 @@ class SettingsActivity : ComponentActivity() {
             prefs.setPrayerEnabled(prayerKey, checked)
             applyAndReschedule()
         }
+    }
+
+    private fun refreshAzkarTimeButtons() {
+        btnAzkarMorningTime.text = getString(
+            R.string.azkar_morning_time_fmt,
+            PrayerScheduler.formatMinutes12h(prefs.azkarMorningMinutes)
+        )
+        btnAzkarEveningTime.text = getString(
+            R.string.azkar_evening_time_fmt,
+            PrayerScheduler.formatMinutes12h(prefs.azkarEveningMinutes)
+        )
+    }
+
+    private fun pickAzkarTime(isMorning: Boolean) {
+        val current = if (isMorning) prefs.azkarMorningMinutes else prefs.azkarEveningMinutes
+        TimePickerDialog(
+            this,
+            { _, hour, minute ->
+                if (isMorning) {
+                    prefs.azkarMorningMinutes = hour * 60 + minute
+                } else {
+                    prefs.azkarEveningMinutes = hour * 60 + minute
+                }
+                refreshAzkarTimeButtons()
+                applyAndReschedule()
+            },
+            current / 60,
+            current % 60,
+            false
+        ).show()
     }
 
     private fun applyAndReschedule() {
@@ -282,7 +388,7 @@ class SettingsActivity : ComponentActivity() {
                         val label = Prayers.arabicName(prayerKey) +
                             if (dayOffset == 1) " (غداً)" else ""
                         nextPrayerText.text = getString(
-                            R.string.next_prayer_fmt, label, hhmm
+                            R.string.next_prayer_fmt, label, PrayerScheduler.format12h(hhmm)
                         )
                         return
                     }
@@ -297,5 +403,18 @@ class SettingsActivity : ComponentActivity() {
     companion object {
         private const val REQUEST_NOTIFICATIONS = 2
         private const val REQUEST_LOCATION = 3
+        private val PRE_ADHAN_VALUES = listOf(0, 5, 10, 15)
+        private val PRE_ADHAN_LABELS = listOf(
+            "بدون تنبيه قبلي",
+            "قبل الأذان بـ 5 دقائق",
+            "قبل الأذان بـ 10 دقائق",
+            "قبل الأذان بـ 15 دقيقة"
+        )
+        private val ADHAN_VOICE_IDS = listOf("rifaat", "makkah", "madinah")
+        private val ADHAN_VOICE_LABELS = listOf(
+            "الشيخ محمد رفعت — القاهرة",
+            "أذان مكة المكرمة — علي أحمد ملا",
+            "أذان المدينة المنورة — المسجد النبوي"
+        )
     }
 }

@@ -36,6 +36,8 @@
             <div class="greeting-title">السلام عليكم ورحمة الله</div>
             <div class="greeting-sub">تطبيق صدقة جارية — رفيقك الإيماني اليومي</div>
             <div style="color:var(--gold-dark);font-weight:800;font-size:0.85rem;margin-top:3px;">صدقة جارية ابتغاء مرضاة الله</div>
+            <div id="home-hijri-date" style="font-size:0.82rem;color:var(--text-secondary);margin-top:5px;">التاريخ الهجري</div>
+            <div id="home-ramadan-countdown" style="font-size:0.82rem;color:var(--gold-dark);font-weight:800;margin-top:2px;"></div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;">
             <button id="theme-toggle" class="icon-btn" onclick="App.toggleTheme()" title="الوضع الليلي">🌙</button>
@@ -194,7 +196,7 @@
             </div>
           </div>
           <a id="apk-download-btn" class="btn-primary" style="display:block;text-align:center;margin-top:12px;text-decoration:none;" href="https://github.com/kader6000-cmd/sadaqajariya/releases/latest/download/sadaqa-jariya.apk">⬇ حمّل تطبيق أندرويد</a>
-          <div style="font-size:0.76rem;color:var(--text-secondary);text-align:center;margin-top:8px;">سيتوفر مع أول إصدار — الرابط يعمل فور نشر الإصدار الأول على GitHub</div>
+          <button class="btn-outline" style="display:block;width:100%;text-align:center;margin-top:10px;" onclick="App.shareApp()">📤 شارك التطبيق — صدقة جارية</button>
         </div>
 
         <!-- بطاقة حول التطبيق (جديد في v2.2) -->
@@ -202,7 +204,9 @@
           <div style="font-weight:800;font-size:1rem;">ℹ️ حول التطبيق</div>
           <div style="color:var(--gold-dark);font-weight:800;font-size:0.95rem;margin-top:8px;">صدقة جارية ابتغاء مرضاة الله</div>
           <div style="font-size:0.86rem;line-height:1.8;color:var(--text-secondary);margin-top:6px;">القرآن الكريم والأذكار ومواقيت الصلاة والأحاديث والكتب الإسلامية في تطبيق واحد — نسأل الله أن يتقبله صدقة جارية نافعة.</div>
-          <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:8px;">الإصدار 2.3</div>
+          <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:8px;">الإصدار 2.4</div>
+          <button class="btn-primary" style="display:block;width:100%;text-align:center;margin-top:12px;" onclick="App.shareApp()">📤 شارك التطبيق مع من تحب</button>
+          <div id="share-status" style="font-size:0.8rem;color:var(--gold-dark);font-weight:700;text-align:center;margin-top:8px;min-height:1.2em;"></div>
         </div>
       </section>
 
@@ -250,6 +254,16 @@
           <div class="segmented-pill">
             <button id="mode-hafs" class="seg-btn active" onclick="QuranModule.setMode('hafs')">📖 رواية حفص</button>
             <button id="mode-tajweed" class="seg-btn" onclick="QuranModule.setMode('tajweed')">🎨 مصحف مجوّد</button>
+          </div>
+
+          <!-- استماع للسورة واختيار القارئ (جديد في v2.4) -->
+          <div class="surah-audio-bar">
+            <button id="surah-audio-btn" class="play-circle" onclick="QuranModule.toggleSurahAudio()" aria-label="تشغيل السورة">▶</button>
+            <div style="flex:1;min-width:0;">
+              <label for="reciter-select" style="font-size:0.78rem;font-weight:800;color:var(--gold-dark);">🎙️ القارئ</label>
+              <select id="reciter-select" class="reciter-select" onchange="QuranModule.setReciter(this.value)"></select>
+              <div id="surah-audio-status" class="surah-audio-status">اضغط تشغيل لسماع السورة كاملة</div>
+            </div>
           </div>
 
           <!-- دليل ألوان التجويد -->
@@ -338,8 +352,10 @@
         <div class="card">
           <div style="font-weight:800;font-size:1rem;margin-bottom:4px;">🔔 تنبيه الأذان</div>
           <div style="font-size:0.82rem;color:var(--text-secondary);line-height:1.7;">
-            عند دخول وقت الصلاة والتطبيق مفتوح، يُشغَّل أذان الشيخ محمد رفعت مع إشعار (بعد منح الإذن).
+            عند دخول وقت الصلاة والتطبيق مفتوح، يُشغَّل الأذان بالصوت المختار مع إشعار (بعد منح الإذن).
           </div>
+          <label for="adhan-voice-select" style="display:block;margin-top:12px;font-weight:800;">🕌 صوت الأذان</label>
+          <select id="adhan-voice-select" class="search-box" style="margin-top:8px;" onchange="PrayerModule.setAdhanVoice(this.value)"></select>
           <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;cursor:pointer;">
             <input id="adhan-toggle" type="checkbox" style="width:20px;height:20px;accent-color:var(--gold-main);" />
             تفعيل تنبيه الأذان
@@ -720,8 +736,10 @@
   <!-- تذييل التطبيق -->
   <footer style="text-align:center;padding:22px 16px calc(118px + env(safe-area-inset-bottom, 0px));color:var(--text-secondary);font-size:0.8rem;line-height:1.9;">
     <div>صدقة جارية — نسأل الله أن يجعله صدقة جارية نافعة للجميع</div>
-    <div style="font-weight:700;color:var(--gold-dark);">الإصدار 2.3</div>
+    <div style="font-weight:700;color:var(--gold-dark);">الإصدار 2.4</div>
   </footer>
+
+  <div id="share-toast" class="share-toast" role="status" aria-live="polite"></div>
 
   <!-- نافذة تفاصيل الكتاب -->
   <div id="book-modal" class="book-modal" onclick="if(event.target===this)BooksModule.closeBook()">

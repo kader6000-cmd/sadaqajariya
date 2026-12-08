@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sadaqa-jariya-v5';
+const CACHE_NAME = 'sadaqa-jariya-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -26,6 +26,8 @@ const ASSETS = [
   './js/modules/books.js',
   './js/modules/zakat.js',
   './assets/audio/adhan-rifaat.mp3',
+  './assets/audio/adhan-makkah.mp3',
+  './assets/audio/adhan-madinah.mp3',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/icon-512-maskable.png'

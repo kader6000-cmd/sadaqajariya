@@ -48,7 +48,13 @@ class MainActivity : ComponentActivity() {
 
         webView = findViewById(R.id.webview)
         setupWebView()
-        webView.loadUrl("file:///android_asset/www/index.html")
+        val azkarKind = intent?.getStringExtra(EXTRA_OPEN_AZKAR)
+        val startUrl = if (azkarKind == "morning" || azkarKind == "evening") {
+            "file:///android_asset/www/index.html?azkar=$azkarKind"
+        } else {
+            "file:///android_asset/www/index.html"
+        }
+        webView.loadUrl(startUrl)
 
         findViewById<android.view.View>(R.id.settings_button).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
@@ -98,6 +104,17 @@ class MainActivity : ComponentActivity() {
             WindowInsetsCompat.CONSUMED
         }
         ViewCompat.requestApplyInsets(root)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val azkarKind = intent.getStringExtra(EXTRA_OPEN_AZKAR)
+        if (azkarKind == "morning" || azkarKind == "evening") {
+            webView.evaluateJavascript(
+                "window.App && App.openAzkar('$azkarKind')", null
+            )
+        }
     }
 
     override fun onResume() {
@@ -237,6 +254,8 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        const val EXTRA_OPEN_AZKAR = "open_azkar"
+
         /** true طول ما التطبيق مفتوح قدام المستخدم — عشان ما يشتغلش أذانين فوق بعض. */
         @Volatile
         var isForeground: Boolean = false

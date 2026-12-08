@@ -12,6 +12,35 @@ window.RadioModule = (() => {
   let attemptGeneration = 0;
   let loadingTimer = null;
   let selectedReciter = window.QURAN_RECITERS[0];
+  // قارئ المصحف: أربعة قراء مختارون، والاختيار محفوظ بين الجلسات.
+  const MUSHAF_RECITER_IDS = ['husary', 'minshawi', 'abdulbasit', 'afasy'];
+  let mushafReciterId = 'husary';
+  try {
+    const saved = localStorage.getItem('sj_reciter_id');
+    if (MUSHAF_RECITER_IDS.includes(saved)) mushafReciterId = saved;
+  } catch (e) {}
+
+  function mushafReciters() {
+    return MUSHAF_RECITER_IDS
+      .map(id => window.QURAN_RECITERS.find(r => r.id === id))
+      .filter(Boolean);
+  }
+  function reciterById(id) {
+    return mushafReciters().find(r => r.id === id) || mushafReciters()[0];
+  }
+  function surahUrl(reciter, surahNum) {
+    return `${reciter.server}${String(surahNum).padStart(3, '0')}.mp3`;
+  }
+  function surahStreamId(reciterId, surahNum) {
+    return `rec_${reciterId}_${String(surahNum).padStart(3, '0')}`;
+  }
+  function getMushafReciterId() { return mushafReciterId; }
+  function setMushafReciterId(id) {
+    if (!MUSHAF_RECITER_IDS.includes(id)) return mushafReciterId;
+    mushafReciterId = id;
+    try { localStorage.setItem('sj_reciter_id', id); } catch (e) {}
+    return mushafReciterId;
+  }
 
   function isPlaying() {
     return status === 'playing';
@@ -53,6 +82,12 @@ window.RadioModule = (() => {
   function refreshUI() {
     updateMiniPlayer();
     renderRadios();
+    // واجهة المصحف تعكس حالة تشغيل السورة الحالية بصدق.
+    try {
+      window.dispatchEvent(new CustomEvent('sj-audio-state', {
+        detail: { currentId, status, statusMessage }
+      }));
+    } catch (e) {}
   }
 
   function setStatus(next, message) {
@@ -124,6 +159,25 @@ window.RadioModule = (() => {
       return;
     }
     if (currentId === id && status === 'loading') return;
+    if (currentId === id && status === 'paused' && audio.src && !audio.ended) {
+      // استئناف السورة من مكانها بدل إعادة تحميلها من الأول.
+      const generation = ++attemptGeneration;
+      status = 'loading';
+      statusMessage = '';
+      refreshUI();
+      clearLoadingTimer();
+      loadingTimer = setTimeout(() => {
+        failCurrentAttempt(generation, 'انتهت مهلة الاتصال بالتلاوة — حاول مرة أخرى');
+      }, 20000);
+      const promise = audio.play();
+      if (promise && promise.catch) {
+        promise.catch((err) => {
+          if (err && err.name === 'AbortError') return;
+          failCurrentAttempt(generation);
+        });
+      }
+      return;
+    }
 
     currentId = id;
     currentTitle = title;
@@ -152,6 +206,25 @@ window.RadioModule = (() => {
       clearLoadingTimer();
       audio.pause();
       setStatus('paused');
+      return;
+    }
+
+    if (status === 'paused' && currentId.startsWith('rec_') && audio.src && !audio.ended) {
+      const generation = ++attemptGeneration;
+      status = 'loading';
+      statusMessage = '';
+      refreshUI();
+      clearLoadingTimer();
+      loadingTimer = setTimeout(() => {
+        failCurrentAttempt(generation, 'انتهت مهلة الاتصال بالتلاوة — حاول مرة أخرى');
+      }, 20000);
+      const promise = audio.play();
+      if (promise && promise.catch) {
+        promise.catch((err) => {
+          if (err && err.name === 'AbortError') return;
+          failCurrentAttempt(generation);
+        });
+      }
       return;
     }
 
@@ -247,12 +320,24 @@ window.RadioModule = (() => {
     document.getElementById('reciters-list').style.display = 'block';
   }
 
-  function playSurahWithDefaultReciter(surahNum) {
-    const rec = window.QURAN_RECITERS[0];
+  function playSurah(surahNum, reciterId) {
+    const rec = reciterById(reciterId || mushafReciterId);
     const s = window.SURAHS.find(x => x.number === surahNum) || window.SURAHS[0];
-    const padded = String(s.number).padStart(3, '0');
-    const url = `${rec.server}${padded}.mp3`;
-    playStream(`rec_${rec.id}_${padded}`, url, `سورة ${s.name}`, `الشيخ ${rec.name}`);
+    playStream(
+      surahStreamId(rec.id, s.number),
+      surahUrl(rec, s.number),
+      `سورة ${s.name}`,
+      `الشيخ ${rec.name}`
+    );
+  }
+
+  function playSurahWithDefaultReciter(surahNum) {
+    playSurah(surahNum, mushafReciterId);
+  }
+
+  // إيقاف تلاوة السورة فقط (الإذاعة المباشرة لا تتأثر عند مغادرة المصحف).
+  function stopSurahAudio() {
+    if (currentId && currentId.startsWith('rec_')) closePlayer();
   }
 
   function switchAudioTab(tab) {
@@ -293,6 +378,15 @@ window.RadioModule = (() => {
     backToReciters,
     switchAudioTab,
     playSurahWithDefaultReciter,
+    playSurah,
+    stopSurahAudio,
+    mushafReciters,
+    reciterById,
+    surahUrl,
+    surahStreamId,
+    getMushafReciterId,
+    setMushafReciterId,
+    getState: () => ({ currentId, status, statusMessage }),
     // للاختبارات فقط: ترتيب الروابط وحالة المشغل دون كشف عنصر الصوت.
     _orderedUrls: orderedUrls,
     _status: () => status

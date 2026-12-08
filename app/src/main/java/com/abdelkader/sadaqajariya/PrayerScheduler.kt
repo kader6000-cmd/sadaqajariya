@@ -15,24 +15,38 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * يجلب مواقيت الصلاة من Aladhan API (نفس المصدر والـ method اللي
- * بيستخدمها تطبيق الويب: method=5، إحداثيات المدينة المختارة)
- * ويجدول منبّهاً دقيقاً لكل صلاة مفعّلة.
- *
- * الجدولة:
- * - اليوم + بكرة (عشان صلاة الفجر بتاعة بكرة تتجدول من النهاردة).
- * - منبّه إعادة جدولة يومي الساعة 00:10 عشان اليوم الجديد يتجلب.
- * - بيتنادى من: فتح التطبيق، BOOT_COMPLETED، تغيير الساعة/المنطقة،
- *   ومنبّه إعادة الجدولة نفسه.
+ * يجلب مواقيت الصلاة من Aladhan API (method=5، إحداثيات المدينة المختارة)
+ * ويجدول: منبّه كل صلاة + تنبيهاً اختيارياً قبل الأذان، تذكيري أذكار
+ * الصباح/المساء (مستقلين عن مفتاح الأذان)، تحديث الويدجت عند الصلاة
+ * القادمة/منتصف الليل، وإعادة جدولة يومية 00:10.
+ * آخر مواقيت ناجحة تُحفظ، فالويدجت والجدولة يعملان من الكاش دون شبكة.
  */
 object PrayerScheduler {
 
     private const val TAG = "PrayerScheduler"
     const val ACTION_PRAYER = "com.abdelkader.sadaqajariya.ACTION_PRAYER"
+    const val ACTION_PRE_ADHAN = "com.abdelkader.sadaqajariya.ACTION_PRE_ADHAN"
+    const val ACTION_AZKAR = "com.abdelkader.sadaqajariya.ACTION_AZKAR"
+    const val ACTION_WIDGET_REFRESH = "com.abdelkader.sadaqajariya.ACTION_WIDGET_REFRESH"
     const val ACTION_RESCHEDULE = "com.abdelkader.sadaqajariya.ACTION_RESCHEDULE"
     const val EXTRA_PRAYER_KEY = "prayer_key"
     const val EXTRA_PRAYER_NAME = "prayer_name"
+    const val EXTRA_PRE_MINUTES = "pre_minutes"
+    const val EXTRA_AZKAR_KIND = "azkar_kind"
+    const val AZKAR_MORNING = "morning"
+    const val AZKAR_EVENING = "evening"
+
     private const val RESCHEDULE_REQUEST_CODE = 200
+    private const val AZKAR_MORNING_REQUEST_CODE = 210
+    private const val AZKAR_EVENING_REQUEST_CODE = 211
+    private const val WIDGET_REFRESH_REQUEST_CODE = 220
+
+    data class NextPrayer(
+        val key: String,
+        val name: String,
+        val time: Calendar,
+        val isTomorrow: Boolean
+    )
 
     fun scheduleAllAsync(context: Context) {
         Thread { scheduleAll(context.applicationContext) }.start()
@@ -40,33 +54,44 @@ object PrayerScheduler {
 
     fun scheduleAll(context: Context) {
         val prefs = PrayerPrefs(context)
-        if (!prefs.masterEnabled) {
-            cancelAll(context)
-            return
-        }
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        cancelAll(context) // امسح القديم قبل ما تجدول الجديد
+        cancelAll(context)
 
         val city = prefs.city
+        val cached = cachedTimingsByDate(prefs)
         val timingsByDate = mutableMapOf<String, Map<String, String>>()
         val today = Calendar.getInstance()
+        var fetchedAny = false
         var anyScheduled = false
 
-        // اليوم + بكرة
         for (dayOffset in 0..1) {
             val cal = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, dayOffset) }
-            val timings = fetchTimings(city.lat, city.lng, cal.time)
+            val key = dateKey(cal.time)
+            val fetched = fetchTimings(city.lat, city.lng, cal.time)
+            if (fetched != null) fetchedAny = true
+            val timings = fetched ?: cached[key]
             if (timings == null) {
-                Log.w(TAG, "fetchTimings failed for offset=$dayOffset")
+                Log.w(TAG, "no timings for offset=$dayOffset (fetch failed, no cache)")
                 continue
             }
-            timingsByDate[dateKey(cal.time)] = timings
+            timingsByDate[key] = timings
+            if (!prefs.masterEnabled) continue
             for (prayerKey in Prayers.ALL) {
                 if (!prefs.isPrayerEnabled(prayerKey)) continue
                 val time = parseTime(cal, timings[prayerKey]) ?: continue
-                if (time.timeInMillis <= System.currentTimeMillis()) continue
-                scheduleOne(context, alarmManager, prayerKey, time)
-                anyScheduled = true
+                if (time.timeInMillis > System.currentTimeMillis()) {
+                    scheduleOne(context, alarmManager, prayerKey, time)
+                    anyScheduled = true
+                }
+                val preMinutes = prefs.preAdhanMinutes
+                if (preMinutes > 0) {
+                    val preTime = (time.clone() as Calendar).apply {
+                        add(Calendar.MINUTE, -preMinutes)
+                    }
+                    if (preTime.timeInMillis > System.currentTimeMillis()) {
+                        schedulePreAdhan(context, alarmManager, prayerKey, preMinutes, preTime)
+                    }
+                }
             }
         }
 
@@ -74,43 +99,94 @@ object PrayerScheduler {
             prefs.lastTimingsJson = JSONObject(
                 timingsByDate.mapValues { JSONObject(it.value) }
             ).toString()
+            if (fetchedAny) prefs.lastTimingsCityIndex = prefs.cityIndex
+        }
+
+        if (prefs.azkarMorningEnabled) {
+            scheduleAzkar(context, alarmManager, AZKAR_MORNING, prefs.azkarMorningMinutes)
+        }
+        if (prefs.azkarEveningEnabled) {
+            scheduleAzkar(context, alarmManager, AZKAR_EVENING, prefs.azkarEveningMinutes)
         }
 
         scheduleDailyReschedule(context, alarmManager)
-        Log.i(TAG, "scheduleAll done, anyScheduled=$anyScheduled, city=${city.name}")
+        PrayerWidgetProvider.updateAll(context)
+        scheduleWidgetRefresh(context)
+        Log.i(TAG, "scheduleAll done, anyScheduled=$anyScheduled, master=${prefs.masterEnabled}, city=${city.name}")
     }
 
     fun cancelAll(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         for (prayerKey in Prayers.ALL) {
             alarmManager.cancel(prayerPendingIntent(context, prayerKey))
+            alarmManager.cancel(preAdhanPendingIntent(context, prayerKey, 0))
         }
+        alarmManager.cancel(azkarPendingIntent(context, AZKAR_MORNING))
+        alarmManager.cancel(azkarPendingIntent(context, AZKAR_EVENING))
+        alarmManager.cancel(widgetRefreshPendingIntent(context))
         alarmManager.cancel(reschedulePendingIntent(context))
     }
 
-    private fun scheduleOne(
-        context: Context,
-        alarmManager: AlarmManager,
-        prayerKey: String,
-        time: Calendar
-    ) {
-        val pi = prayerPendingIntent(context, prayerKey)
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
-                // من غير إذن المنبّه الدقيق: منبّه عادي (ممكن يتأخر) أحسن من مفيش.
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time.timeInMillis, pi)
-                Log.w(TAG, "exact alarm not granted, inexact fallback for $prayerKey")
-            } else {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time.timeInMillis, pi)
-            }
-            Log.i(TAG, "scheduled ${Prayers.arabicName(prayerKey)} at ${time.time}")
-        } catch (e: SecurityException) {
-            Log.e(TAG, "cannot schedule exact alarm for $prayerKey", e)
-            try {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time.timeInMillis, pi)
-            } catch (ignored: Exception) {
-            }
+    /** تحديث الويدجت عند الصلاة القادمة أو بعد منتصف الليل، أيهما أقرب. */
+    fun scheduleWidgetRefresh(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val now = System.currentTimeMillis()
+        val midnight = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 5)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val nextPrayerAt = nextPrayer(context)?.time?.timeInMillis
+        var triggerAt = midnight
+        if (nextPrayerAt != null && nextPrayerAt + 5_000 in (now + 10_000)..midnight) {
+            triggerAt = nextPrayerAt + 5_000
         }
+        if (triggerAt <= now + 10_000) triggerAt = now + 60_000
+        scheduleExactOrInexact(alarmManager, triggerAt, widgetRefreshPendingIntent(context), "widget refresh")
+    }
+
+    private fun scheduleOne(context: Context, alarmManager: AlarmManager, prayerKey: String, time: Calendar) {
+        scheduleExactOrInexact(
+            alarmManager, time.timeInMillis,
+            prayerPendingIntent(context, prayerKey), Prayers.arabicName(prayerKey)
+        )
+    }
+
+    private fun schedulePreAdhan(
+        context: Context, alarmManager: AlarmManager,
+        prayerKey: String, minutes: Int, time: Calendar
+    ) {
+        scheduleExactOrInexact(
+            alarmManager, time.timeInMillis,
+            preAdhanPendingIntent(context, prayerKey, minutes),
+            "pre-adhan ${Prayers.arabicName(prayerKey)}"
+        )
+    }
+
+    private fun scheduleAzkar(
+        context: Context, alarmManager: AlarmManager, kind: String, minutesOfDay: Int
+    ) {
+        val time = nextDailyTime(minutesOfDay, Calendar.getInstance())
+        scheduleExactOrInexact(
+            alarmManager, time.timeInMillis, azkarPendingIntent(context, kind), "azkar $kind"
+        )
+    }
+
+    /** أقرب occurrence لوقت يومي (دقائق من منتصف الليل) بعد الآن. */
+    fun nextDailyTime(minutesOfDay: Int, now: Calendar): Calendar {
+        val safeMinutes = minutesOfDay.coerceIn(0, 23 * 60 + 59)
+        val candidate = (now.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, safeMinutes / 60)
+            set(Calendar.MINUTE, safeMinutes % 60)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        if (candidate.timeInMillis <= now.timeInMillis) {
+            candidate.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return candidate
     }
 
     private fun scheduleDailyReschedule(context: Context, alarmManager: AlarmManager) {
@@ -121,15 +197,35 @@ object PrayerScheduler {
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        val pi = reschedulePendingIntent(context)
+        scheduleExactOrInexact(
+            alarmManager, next.timeInMillis, reschedulePendingIntent(context), "daily reschedule"
+        )
+    }
+
+    private fun scheduleExactOrInexact(
+        alarmManager: AlarmManager,
+        triggerAtMillis: Long,
+        pendingIntent: PendingIntent,
+        label: String
+    ) {
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                !alarmManager.canScheduleExactAlarms()
+            ) {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                Log.w(TAG, "exact alarm not granted, inexact fallback for $label")
             } else {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pi)
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent
+                )
             }
+            Log.i(TAG, "scheduled $label at ${Date(triggerAtMillis)}")
         } catch (e: SecurityException) {
-            Log.e(TAG, "cannot schedule reschedule alarm", e)
+            Log.e(TAG, "cannot schedule exact alarm for $label", e)
+            try {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            } catch (ignored: Exception) {
+            }
         }
     }
 
@@ -141,6 +237,41 @@ object PrayerScheduler {
         }
         return PendingIntent.getBroadcast(
             context, Prayers.requestCode(prayerKey), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun preAdhanPendingIntent(context: Context, prayerKey: String, minutes: Int): PendingIntent {
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+            action = ACTION_PRE_ADHAN
+            putExtra(EXTRA_PRAYER_KEY, prayerKey)
+            putExtra(EXTRA_PRAYER_NAME, Prayers.arabicName(prayerKey))
+            putExtra(EXTRA_PRE_MINUTES, minutes)
+        }
+        return PendingIntent.getBroadcast(
+            context, Prayers.preAdhanRequestCode(prayerKey), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun azkarPendingIntent(context: Context, kind: String): PendingIntent {
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+            action = ACTION_AZKAR
+            putExtra(EXTRA_AZKAR_KIND, kind)
+        }
+        val code = if (kind == AZKAR_MORNING) AZKAR_MORNING_REQUEST_CODE else AZKAR_EVENING_REQUEST_CODE
+        return PendingIntent.getBroadcast(
+            context, code, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun widgetRefreshPendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+            action = ACTION_WIDGET_REFRESH
+        }
+        return PendingIntent.getBroadcast(
+            context, WIDGET_REFRESH_REQUEST_CODE, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
@@ -157,12 +288,11 @@ object PrayerScheduler {
 
     /**
      * GET https://api.aladhan.com/v1/timings/DD-MM-YYYY?latitude=..&longitude=..&method=5
-     * بيرجع map من مفتاح الصلاة لـ "HH:mm" أو null لو فشل.
+     * مفاتيح الـ API بحرف كبير ("Fajr"...) — انظر Prayers.apiName.
      */
     fun fetchTimings(lat: Double, lng: Double, date: Date): Map<String, String>? {
         val dateStr = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(date)
-        val urlStr =
-            "https://api.aladhan.com/v1/timings/$dateStr?latitude=$lat&longitude=$lng&method=5"
+        val urlStr = "https://api.aladhan.com/v1/timings/$dateStr?latitude=$lat&longitude=$lng&method=5"
         var conn: HttpURLConnection? = null
         return try {
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
@@ -176,7 +306,9 @@ object PrayerScheduler {
             }
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val timings = JSONObject(body).getJSONObject("data").getJSONObject("timings")
-            Prayers.ALL.associateWith { key -> timings.getString(key).substringBefore(" ").trim() }
+            Prayers.DISPLAY_ALL.associateWith { key ->
+                timings.getString(Prayers.apiName(key)).substringBefore(" ").trim()
+            }
         } catch (e: Exception) {
             Log.w(TAG, "fetchTimings error for $dateStr: ${e.message}")
             null
@@ -185,7 +317,77 @@ object PrayerScheduler {
         }
     }
 
-    /** "HH:mm" في يوم cal → Calendar بنفس اليوم والوقت ده. */
+    /** آخر مواقيت محفوظة، فقط لو تخص المدينة المختارة حالياً. */
+    fun cachedTimingsByDate(prefs: PrayerPrefs): Map<String, Map<String, String>> {
+        if (prefs.lastTimingsCityIndex != prefs.cityIndex) return emptyMap()
+        val json = prefs.lastTimingsJson ?: return emptyMap()
+        return try {
+            val root = JSONObject(json)
+            val result = mutableMapOf<String, Map<String, String>>()
+            val dates = root.keys()
+            while (dates.hasNext()) {
+                val date = dates.next()
+                val day = root.optJSONObject(date) ?: continue
+                val timings = mutableMapOf<String, String>()
+                for (key in Prayers.DISPLAY_ALL) {
+                    val value = day.optString(key, "")
+                    if (value.isNotBlank()) timings[key] = value
+                }
+                if (timings.isNotEmpty()) result[date] = timings
+            }
+            result
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun timingsForDate(context: Context, day: Calendar): Map<String, String>? {
+        return cachedTimingsByDate(PrayerPrefs(context))[dateKey(day.time)]
+    }
+
+    /** الصلاة القادمة من الكاش (اليوم أو بكرة)، بغض النظر عن مفاتيح المنبّهات. */
+    fun nextPrayer(context: Context, now: Calendar = Calendar.getInstance()): NextPrayer? {
+        val cached = cachedTimingsByDate(PrayerPrefs(context))
+        for (dayOffset in 0..1) {
+            val day = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, dayOffset) }
+            val timings = cached[dateKey(day.time)] ?: continue
+            for (prayerKey in Prayers.ALL) {
+                val time = parseTime(day, timings[prayerKey]) ?: continue
+                if (time.timeInMillis > now.timeInMillis) {
+                    return NextPrayer(
+                        key = prayerKey,
+                        name = Prayers.arabicName(prayerKey),
+                        time = time,
+                        isTomorrow = dayOffset == 1
+                    )
+                }
+            }
+        }
+        return null
+    }
+
+    /** "HH:mm" (24 ساعة) → "h:mm ص/م". */
+    fun format12h(hhmm: String?): String {
+        if (hhmm.isNullOrBlank()) return "—"
+        val parts = hhmm.trim().split(":")
+        if (parts.size < 2) return hhmm
+        val hour24 = parts[0].toIntOrNull() ?: return hhmm
+        val minute = parts[1].toIntOrNull() ?: return hhmm
+        val suffix = if (hour24 < 12) "ص" else "م"
+        val hour12 = when {
+            hour24 == 0 -> 12
+            hour24 > 12 -> hour24 - 12
+            else -> hour24
+        }
+        return "$hour12:${String.format(Locale.US, "%02d", minute)} $suffix"
+    }
+
+    /** دقائق من منتصف الليل → "h:mm ص/م". */
+    fun formatMinutes12h(minutesOfDay: Int): String {
+        val safe = minutesOfDay.coerceIn(0, 23 * 60 + 59)
+        return format12h(String.format(Locale.US, "%02d:%02d", safe / 60, safe % 60))
+    }
+
     private fun parseTime(day: Calendar, hhmm: String?): Calendar? {
         if (hhmm.isNullOrBlank()) return null
         val parts = hhmm.trim().split(":")

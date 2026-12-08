@@ -96,6 +96,8 @@ window.QuranModule = (() => {
   }
 
   async function openSurah(num) {
+    // الانتقال لسورة أخرى يوقف تلاوة السورة السابقة.
+    if (num !== currentSurahNum && window.RadioModule) window.RadioModule.stopSurahAudio();
     currentSurahNum = num;
     const surahMeta = window.SURAHS.find(s => s.number === num) || window.SURAHS[0];
     document.getElementById('quran-catalog-view').style.display = 'none';
@@ -104,10 +106,13 @@ window.QuranModule = (() => {
     document.getElementById('reader-surah-sub').textContent = `${surahMeta.englishName} · ${surahMeta.ayahs} آية · صفحة ${surahMeta.page}`;
     document.getElementById('mushaf-ayahs').innerHTML = '<div style="text-align:center;padding:40px 0;color:var(--text-secondary);">جاري تحميل السورة والتفسير...</div>';
     document.getElementById('tafsir-text').textContent = 'اضغط على أي آية لعرض تفسيرها هنا.';
+    renderReciterPicker();
+    updateSurahAudioUI();
     await loadSurahContent();
   }
 
   function closeReader() {
+    stopSurahAudio();
     document.getElementById('quran-reader-view').style.display = 'none';
     document.getElementById('quran-catalog-view').style.display = 'block';
   }
@@ -212,7 +217,84 @@ window.QuranModule = (() => {
   }
 
   function playCurrentSurah() {
-    window.RadioModule.playSurahWithDefaultReciter(currentSurahNum);
+    toggleSurahAudio();
+  }
+
+  function renderReciterPicker() {
+    const sel = document.getElementById('reciter-select');
+    if (!sel || !window.RadioModule) return;
+    const current = window.RadioModule.getMushafReciterId();
+    sel.innerHTML = window.RadioModule.mushafReciters().map(r =>
+      `<option value="${r.id}">الشيخ ${r.name} — ${r.riwayah}</option>`
+    ).join('');
+    sel.value = current;
+  }
+
+  function setReciter(id) {
+    if (!window.RadioModule) return;
+    const wasPlayingThisSurah = isCurrentSurahStream();
+    window.RadioModule.setMushafReciterId(id);
+    renderReciterPicker();
+    // تغيير القارئ أثناء سماع السورة يبدّل التلاوة فوراً للقارئ الجديد.
+    if (wasPlayingThisSurah) {
+      window.RadioModule.stopSurahAudio();
+      window.RadioModule.playSurah(currentSurahNum, id);
+    } else {
+      updateSurahAudioUI();
+    }
+  }
+
+  function isCurrentSurahStream() {
+    if (!window.RadioModule) return false;
+    const state = window.RadioModule.getState();
+    const reciterId = window.RadioModule.getMushafReciterId();
+    return state.currentId === window.RadioModule.surahStreamId(reciterId, currentSurahNum);
+  }
+
+  function toggleSurahAudio() {
+    if (!window.RadioModule) return;
+    window.RadioModule.playSurah(currentSurahNum, window.RadioModule.getMushafReciterId());
+    updateSurahAudioUI();
+  }
+
+  function stopSurahAudio() {
+    if (window.RadioModule) window.RadioModule.stopSurahAudio();
+    updateSurahAudioUI();
+  }
+
+  function updateSurahAudioUI() {
+    const btn = document.getElementById('surah-audio-btn');
+    const statusEl = document.getElementById('surah-audio-status');
+    if (!btn || !statusEl || !window.RadioModule) return;
+    const rec = window.RadioModule.reciterById(window.RadioModule.getMushafReciterId());
+    if (!isCurrentSurahStream()) {
+      btn.textContent = '▶';
+      btn.setAttribute('aria-label', 'تشغيل السورة');
+      statusEl.classList.remove('error');
+      statusEl.textContent = `اضغط تشغيل لسماع السورة كاملة بصوت الشيخ ${rec.name}`;
+      return;
+    }
+    const state = window.RadioModule.getState();
+    if (state.status === 'playing') {
+      btn.textContent = '⏸';
+      btn.setAttribute('aria-label', 'إيقاف مؤقت');
+      statusEl.classList.remove('error');
+      statusEl.textContent = `يعمل الآن — الشيخ ${rec.name} · اضغط للإيقاف المؤقت`;
+    } else if (state.status === 'loading') {
+      btn.textContent = '…';
+      statusEl.classList.remove('error');
+      statusEl.textContent = 'جاري الاتصال بالتلاوة…';
+    } else if (state.status === 'error') {
+      btn.textContent = '↻';
+      btn.setAttribute('aria-label', 'إعادة محاولة تشغيل السورة');
+      statusEl.classList.add('error');
+      statusEl.textContent = state.statusMessage || 'تعذّر تشغيل التلاوة — تحقق من الاتصال واضغط لإعادة المحاولة';
+    } else {
+      btn.textContent = '▶';
+      btn.setAttribute('aria-label', 'استئناف السورة');
+      statusEl.classList.remove('error');
+      statusEl.textContent = `متوقف مؤقتاً — الشيخ ${rec.name} · اضغط للاستئناف`;
+    }
   }
 
   // مشاركة/نسخ الآية المحددة (جديد في v2.2) — نص الآية فقط، دون تعديل.
@@ -252,11 +334,13 @@ window.QuranModule = (() => {
 
   function init() {
     renderSurahList();
+    renderReciterPicker();
+    window.addEventListener('sj-audio-state', updateSurahAudioUI);
     const searchInput = document.getElementById('surah-search');
     if (searchInput) {
       searchInput.addEventListener('input', (e) => renderSurahList(e.target.value));
     }
   }
 
-  return { init, openSurah, openPage, closeReader, setMode, changeTafsirEdition, selectAyah, switchCatalogTab, playCurrentSurah, shareAyah, reloadReadPages };
+  return { init, openSurah, openPage, closeReader, setMode, changeTafsirEdition, selectAyah, switchCatalogTab, playCurrentSurah, toggleSurahAudio, stopSurahAudio, setReciter, updateSurahAudioUI, shareAyah, reloadReadPages };
 })();

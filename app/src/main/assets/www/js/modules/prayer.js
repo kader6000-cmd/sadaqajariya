@@ -13,6 +13,20 @@ window.PrayerModule = (() => {
   let adhanEnabled = false;
   try { adhanEnabled = localStorage.getItem('sj_adhan_enabled') === '1'; } catch (e) {}
   let adhanAudio = null;
+  let adhanAudioVoiceId = null;
+  const ADHAN_VOICES = [
+    { id: 'rifaat', name: 'الشيخ محمد رفعت — القاهرة', src: './assets/audio/adhan-rifaat.mp3' },
+    { id: 'makkah', name: 'أذان مكة المكرمة — علي أحمد ملا', src: './assets/audio/adhan-makkah.mp3' },
+    { id: 'madinah', name: 'أذان المدينة المنورة — المسجد النبوي', src: './assets/audio/adhan-madinah.mp3' }
+  ];
+  let adhanVoiceId = 'rifaat';
+  try {
+    const savedVoice = localStorage.getItem('sj_adhan_voice');
+    if (ADHAN_VOICES.some(v => v.id === savedVoice)) adhanVoiceId = savedVoice;
+  } catch (e) {}
+  function adhanVoiceById(id) {
+    return ADHAN_VOICES.find(v => v.id === id) || ADHAN_VOICES[0];
+  }
   let rung = {};
   try { rung = JSON.parse(localStorage.getItem('sj_adhan_rung') || '{}'); } catch (e) {}
   let currentReminder = null; // 'morning' | 'evening' | null
@@ -37,6 +51,75 @@ window.PrayerModule = (() => {
     if (fajr >= 0 && dhuhr >= 0 && nowMins >= fajr && nowMins < dhuhr) return 'morning';
     if (asr >= 0 && isha >= 0 && nowMins >= asr && nowMins < isha) return 'evening';
     return null;
+  }
+
+  // --- التاريخ الهجري وعدّاد رمضان (أم القرى عبر Intl) ---
+  function hijriParts(date) {
+    const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+      day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC'
+    }).formatToParts(date);
+    const out = {};
+    parts.forEach(part => {
+      if (part.type === 'day' || part.type === 'month' || part.type === 'year') {
+        out[part.type] = Number(part.value);
+      }
+    });
+    return out;
+  }
+
+  function utcNoon(year, monthIndex, day) {
+    return new Date(Date.UTC(year, monthIndex, day, 12, 0, 0));
+  }
+
+  // أول يوم رمضان (1/9) للسنة الهجرية المطلوبة، بالبحث حول تقدير تقريبي.
+  function ramadanStartUtc(hijriYear, fromDate) {
+    const from = utcNoon(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+    const current = hijriParts(from);
+    // تقدير بالأيام القمرية ثم تصحيح بالبحث المباشر في تقويم أم القرى.
+    let estimateDays = Math.round(((hijriYear - current.year) * 354.37) +
+      ((9 - current.month) * 29.53) - (current.day - 1));
+    let candidate = new Date(from.getTime() + estimateDays * 86400000);
+    for (let i = 0; i < 90; i++) {
+      const h = hijriParts(candidate);
+      if (h.year === hijriYear && h.month === 9 && h.day === 1) return candidate;
+      const candidateSerial = (h.year * 372) + (h.month * 31) + h.day;
+      const targetSerial = (hijriYear * 372) + (9 * 31) + 1;
+      candidate = new Date(candidate.getTime() + (candidateSerial < targetSerial ? 86400000 : -86400000));
+    }
+    return candidate;
+  }
+
+  function ramadanCountdown(now) {
+    const today = now || new Date();
+    const todayUtc = utcNoon(today.getFullYear(), today.getMonth(), today.getDate());
+    const current = hijriParts(todayUtc);
+    if (current.month === 9) {
+      return { days: 0, hijriYear: current.year, inRamadan: true, date: todayUtc };
+    }
+    const targetYear = current.month < 9 ? current.year : current.year + 1;
+    const start = ramadanStartUtc(targetYear, today);
+    const days = Math.max(0, Math.round((start - todayUtc) / 86400000));
+    return { days, hijriYear: targetYear, inRamadan: false, date: start };
+  }
+
+  function renderHomeDates() {
+    const hijriEl = document.getElementById('home-hijri-date');
+    const ramadanEl = document.getElementById('home-ramadan-countdown');
+    try {
+      if (hijriEl) {
+        hijriEl.textContent = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura', {
+          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        }).format(new Date());
+      }
+      if (ramadanEl) {
+        const c = ramadanCountdown(new Date());
+        ramadanEl.textContent = c.inRamadan
+          ? `🌙 رمضان مبارك ${c.hijriYear} هـ — تقبل الله منا ومنكم`
+          : `🌙 باقي ${c.days} يوم على رمضان ${c.hijriYear} هـ (حساب فلكي تقريبي — الهلال يحسم البداية)`;
+      }
+    } catch (e) {
+      if (ramadanEl) ramadanEl.textContent = '';
+    }
   }
 
   const CITIES = [
@@ -196,13 +279,42 @@ window.PrayerModule = (() => {
 
   // ================= الأذان =================
   function getAdhanAudio() {
-    if (!adhanAudio) {
-      adhanAudio = new Audio('./assets/audio/adhan-rifaat.mp3');
+    const voice = adhanVoiceById(adhanVoiceId);
+    if (!adhanAudio || adhanAudioVoiceId !== voice.id) {
+      if (adhanAudio) {
+        adhanAudio.pause();
+        adhanAudio.removeAttribute('src');
+        adhanAudio.load();
+      }
+      adhanAudio = new Audio(voice.src);
+      adhanAudioVoiceId = voice.id;
       adhanAudio.addEventListener('ended', updateAdhanUI);
       adhanAudio.addEventListener('pause', updateAdhanUI);
       adhanAudio.addEventListener('play', updateAdhanUI);
+      adhanAudio.addEventListener('error', () => {
+        const status = document.getElementById('adhan-status');
+        if (status) status.textContent = 'تعذّر تحميل ملف الأذان المختار — جرّب صوتاً آخر.';
+        updateAdhanUI();
+      });
     }
     return adhanAudio;
+  }
+
+  function renderAdhanVoicePicker() {
+    const sel = document.getElementById('adhan-voice-select');
+    if (!sel) return;
+    sel.innerHTML = ADHAN_VOICES.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+    sel.value = adhanVoiceId;
+  }
+
+  function setAdhanVoice(id) {
+    adhanVoiceId = adhanVoiceById(id).id;
+    try { localStorage.setItem('sj_adhan_voice', adhanVoiceId); } catch (e) {}
+    stopAdhan();
+    adhanAudio = null;
+    adhanAudioVoiceId = null;
+    renderAdhanVoicePicker();
+    updateAdhanSettingsUI();
   }
 
   function updateAdhanUI() {
@@ -284,7 +396,7 @@ window.PrayerModule = (() => {
       } else if ('Notification' in window && Notification.permission === 'denied') {
         status.textContent = 'التنبيه مفعّل — سيُشغَّل صوت الأذان عند وقت الصلاة (إشعارات النظام مرفوضة من المتصفح).';
       } else {
-        status.textContent = 'التنبيه مفعّل ✓ — سيُشغَّل الأذان مع إشعار عند دخول وقت الصلاة والتطبيق مفتوح.';
+        status.textContent = `التنبيه مفعّل ✓ — سيُشغَّل الأذان (${adhanVoiceById(adhanVoiceId).name}) مع إشعار عند دخول وقت الصلاة والتطبيق مفتوح.`;
       }
     }
   }
@@ -491,9 +603,12 @@ window.PrayerModule = (() => {
     }
     const adhanToggle = document.getElementById('adhan-toggle');
     if (adhanToggle) adhanToggle.addEventListener('change', (e) => toggleAdhan(e.target.checked));
+    renderAdhanVoicePicker();
     updateAdhanSettingsUI();
+    renderHomeDates();
     fetchPrayerTimes();
     setInterval(() => {
+      if (new Date().getSeconds() === 0) renderHomeDates();
       if (timings) {
         renderTimings();
         checkAdhan();
@@ -502,5 +617,5 @@ window.PrayerModule = (() => {
     }, 1000);
   }
 
-  return { init, detectGPS, requestCompass, updateQiblaUI, toggleAdhan, testAdhan, stopAdhan, playAdhanFromFallback, dismissAzkarReminder, openReminderAzkar, toMins, pickReminder, calcQibla, estimateDeclination, trueHeading };
+  return { init, detectGPS, requestCompass, updateQiblaUI, toggleAdhan, testAdhan, stopAdhan, playAdhanFromFallback, setAdhanVoice, dismissAzkarReminder, openReminderAzkar, toMins, pickReminder, calcQibla, estimateDeclination, trueHeading, hijriParts, ramadanCountdown, renderHomeDates, adhanVoiceById, ADHAN_VOICES };
 })();

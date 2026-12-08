@@ -43,4 +43,21 @@
     <string name="location_granted">ممنوح ✓ — القبلة والمواقيت يتحسبوا من موقعك الفعلي عند الضغط على «موقعي».</string>
     <string name="location_missing">مش ممنوح — من غيره القبلة والمواقيت يتحسبوا من المدينة المختارة.</string>
     <string name="location_button">منح إذن الموقع</string>
+    <string name="pre_adhan_label">تنبيه قبل الأذان</string>
+    <string name="adhan_voice_label">صوت الأذان</string>
+    <string name="azkar_reminders_label">تذكير الأذكار</string>
+    <string name="azkar_morning_switch">أذكار الصباح</string>
+    <string name="azkar_evening_switch">أذكار المساء</string>
+    <string name="azkar_morning_time_fmt">وقت أذكار الصباح: %1$s</string>
+    <string name="azkar_evening_time_fmt">وقت أذكار المساء: %1$s</string>
+    <string name="widget_hint">🕌 ويدجت مواقيت الصلاة: اضغط مطولاً على الشاشة الرئيسية ← الويدجت ← صدقة جارية، وحطه في المكان اللي يعجبك.</string>
+    <string name="widget_name">مواقيت الصلاة — صدقة جارية</string>
+    <string name="widget_description">مواقيت الصلاة والصلاة القادمة مع عدّاد تنازلي</string>
+    <string name="pre_adhan_fmt">باقي %1$d دقائق على صلاة %2$s</string>
+    <string name="pre_adhan_body">استعد للصلاة — تقبل الله منا ومنكم</string>
+    <string name="azkar_morning_title">☀️ أذكار الصباح</string>
+    <string name="azkar_evening_title">🌆 أذكار المساء</string>
+    <string name="azkar_reminder_body">اضغط لفتح الأذكار — حصن المسلم</string>
+    <string name="reminder_channel_name">التذكيرات</string>
+    <string name="reminder_channel_desc">تنبيه قبل الأذان وتذكير أذكار الصباح والمساء</string>
 </resources>

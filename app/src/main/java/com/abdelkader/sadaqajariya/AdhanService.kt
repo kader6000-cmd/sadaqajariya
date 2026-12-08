@@ -10,7 +10,8 @@ import android.os.IBinder
 import android.util.Log
 
 /**
- * Foreground service بيشغّل أذان محمد رفعت المضمّن (res/raw/adhan_rifaat.mp3)
+ * Foreground service بيشغّل صوت الأذان المختار من res/raw
+ * (رفعت افتراضياً، أو مكة، أو المدينة)
  * لما منبّه صلاة يرن والتطبيق مش مفتوح.
  * بيقف لوحده لما الأذان يخلص، أو من زر «إيقاف الأذان» في الإشعار/الإعدادات.
  */
@@ -46,7 +47,12 @@ class AdhanService : Service() {
     private fun playAdhan() {
         stopPlayback()
         try {
-            val afd = resources.openRawResourceFd(R.raw.adhan_rifaat)
+            val rawId = when (PrayerPrefs(this).adhanVoice) {
+                "makkah" -> R.raw.adhan_makkah
+                "madinah" -> R.raw.adhan_madinah
+                else -> R.raw.adhan_rifaat
+            }
+            val afd = resources.openRawResourceFd(rawId)
                 ?: run { Log.e(TAG, "adhan raw resource missing"); stopSelf(); return }
             player = MediaPlayer().apply {
                 setAudioAttributes(
