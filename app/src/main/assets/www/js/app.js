@@ -25,6 +25,14 @@ window.App = (() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function openQibla() {
+    navigate('prayer');
+    setTimeout(() => {
+      const el = document.getElementById('qibla-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 120);
+  }
+
   // Story-style Azkar & Duas Modal (Images 7 & 8)
   function openAzkar(key) {
     currentStoryKey = key;
@@ -283,7 +291,7 @@ window.App = (() => {
     }
   }
 
-  return { init, navigate, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, showAsmaMeaning, toggleTheme, swipeDirection };
+  return { init, navigate, openQibla, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, showAsmaMeaning, toggleTheme, swipeDirection };
 })();
 
 document.addEventListener('DOMContentLoaded', () => window.App.init());

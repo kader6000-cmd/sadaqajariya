@@ -48,6 +48,43 @@
           </div>
         </header>
 
+        <!-- بطاقة مواقيت الصلاة والقبلة البطولية (جديد في v2.5) -->
+        <div class="hero-prayer-card">
+          <div class="hero-pattern"></div>
+          <div class="hero-top">
+            <div>
+              <div class="hero-badge">🕌 الصلاة القادمة</div>
+              <div class="hero-next-row">
+                <span id="hero-next-name" class="hero-next-name">جاري التحديث...</span>
+                <span id="hero-next-time" class="hero-next-time">--:--</span>
+              </div>
+              <div id="hero-city-name" class="hero-city">القاهرة، مصر</div>
+            </div>
+            <div class="hero-countdown-box">
+              <div class="hero-cd-label">المتبقي</div>
+              <div id="hero-countdown" class="hero-cd-val">--:--:--</div>
+            </div>
+          </div>
+
+          <div id="hero-prayers-strip" class="hero-prayers-strip">
+            <div class="hp-item"><span>الفجر</span><strong>--:--</strong></div>
+            <div class="hp-item"><span>الظهر</span><strong>--:--</strong></div>
+            <div class="hp-item"><span>العصر</span><strong>--:--</strong></div>
+            <div class="hp-item"><span>المغرب</span><strong>--:--</strong></div>
+            <div class="hp-item"><span>العشاء</span><strong>--:--</strong></div>
+          </div>
+
+          <div class="hero-actions">
+            <button class="hero-btn-gold" onclick="App.navigate('prayer')">
+              <span>🕌</span> مواقيت الصلاة والأذان
+            </button>
+            <button class="hero-btn-glass" onclick="App.openQibla()">
+              <span>🧭</span> اتجاه القبلة
+            </button>
+          </div>
+        </div>
+
+
         <!-- تذكير أذكار الصباح/المساء (جديد في v2.2) — يظهر بعد الفجر/العصر، مرة واحدة يومياً -->
         <div id="azkar-reminder" class="card card-honey" style="display:none;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -88,8 +125,26 @@
         <!-- ختمة القرآن (جديد في v2.2) — يُملأ بواسطة KhatmaModule -->
         <div id="khatma-home"></div>
 
-        <!-- شبكة البطاقات الأربع الملونة (2x2) -->
+        <!-- شبكة البطاقات الرئيسية -->
+        <div class="section-title"><span>الأقسام الرئيسية</span></div>
         <div class="feature-grid">
+          <div class="feature-card card-royal" onclick="App.navigate('prayer')">
+            <div class="feature-card-head">
+              <span>مواقيت الصلاة</span>
+              <span>‹</span>
+            </div>
+            <div class="feature-icon">🕌</div>
+            <div class="card-sub">المواقيت الدقيقة وتنبيه الأذان التلقائي</div>
+          </div>
+
+          <div class="feature-card card-gold-soft" onclick="App.openQibla()">
+            <div class="feature-card-head">
+              <span>اتجاه القبلة</span>
+              <span>‹</span>
+            </div>
+            <div class="feature-icon">🧭</div>
+            <div class="card-sub">بوصلة دقيقة لتحديد اتجاه الكعبة المشرفة</div>
+          </div>
           <div class="feature-card card-mint" onclick="App.navigate('quran'); QuranModule.openSurah(67); QuranModule.setMode('tajweed');">
             <div class="feature-card-head">
               <span>المصحف المجوّد</span>
@@ -204,7 +259,7 @@
           <div style="font-weight:800;font-size:1rem;">ℹ️ حول التطبيق</div>
           <div style="color:var(--gold-dark);font-weight:800;font-size:0.95rem;margin-top:8px;">صدقة جارية ابتغاء مرضاة الله</div>
           <div style="font-size:0.86rem;line-height:1.8;color:var(--text-secondary);margin-top:6px;">القرآن الكريم والأذكار ومواقيت الصلاة والأحاديث والكتب الإسلامية في تطبيق واحد — نسأل الله أن يتقبله صدقة جارية نافعة.</div>
-          <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:8px;">الإصدار 2.4</div>
+          <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:8px;">الإصدار 2.5</div>
           <button class="btn-primary" style="display:block;width:100%;text-align:center;margin-top:12px;" onclick="App.shareApp()">📤 شارك التطبيق مع من تحب</button>
           <div id="share-status" style="font-size:0.8rem;color:var(--gold-dark);font-weight:700;text-align:center;margin-top:8px;min-height:1.2em;"></div>
         </div>
@@ -372,7 +427,7 @@
         </div>
 
         <!-- بوصلة اتجاه القبلة -->
-        <div class="card">
+        <div id="qibla-section" class="card qibla-card-luxury">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
             <div>
               <div style="font-weight:800;font-size:1rem;">🧭 بوصلة اتجاه القبلة</div>
@@ -473,6 +528,16 @@
         </div>
 
         <div class="feature-grid">
+          <div class="card" style="margin:0;cursor:pointer;" onclick="App.navigate('prayer')">
+            <div style="font-size:1.8rem;">🕌</div>
+            <div style="font-weight:800;margin-top:6px;">الصلاة والقبلة</div>
+            <div class="card-sub">المواقيت والبوصلة</div>
+          </div>
+          <div class="card" style="margin:0;cursor:pointer;" onclick="App.navigate('tasbih')">
+            <div style="font-size:1.8rem;">📿</div>
+            <div style="font-weight:800;margin-top:6px;">السبحة الإلكترونية</div>
+            <div class="card-sub">عدّاد الذكر اليومي</div>
+          </div>
           <div class="card" style="margin:0;cursor:pointer;" onclick="App.openAzkar('morning')">
             <div style="font-size:1.8rem;">☀️</div>
             <div style="font-weight:800;margin-top:6px;">أذكار الصباح</div>
@@ -686,23 +751,33 @@
     <!-- شريط التنقل السفلي العائم (مستلهم من الصور 1 و 2 و 5 و 10) -->
     <nav class="bottom-nav" aria-label="التنقل الرئيسي">
       <button class="nav-item active" data-view="home" onclick="App.navigate('home')">
-        <span class="nav-ic">🏠</span>
+        <span class="nav-ic">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>
+        </span>
         <span>الرئيسية</span>
       </button>
       <button class="nav-item" data-view="quran" onclick="App.navigate('quran')">
-        <span class="nav-ic">📖</span>
+        <span class="nav-ic">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H12v17H4.5A2.5 2.5 0 0 1 2 17.5Z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H12v17h7.5a2.5 2.5 0 0 0 2.5-2.5Z"/></svg>
+        </span>
         <span>المصحف</span>
       </button>
-      <button class="nav-item" data-view="tasbih" onclick="App.navigate('tasbih')">
-        <div class="nav-center-btn">📿</div>
-        <span>التسبيح</span>
+      <button class="nav-item nav-item-center" data-view="prayer" onclick="App.navigate('prayer')">
+        <div class="nav-center-btn">
+          <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" opacity="0.25"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        </div>
+        <span>الصلاة والقبلة</span>
       </button>
       <button class="nav-item" data-view="radio" onclick="App.navigate('radio')">
-        <span class="nav-ic">📻</span>
+        <span class="nav-ic">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M7 8 15 4"/><circle cx="9" cy="14" r="2.2"/><path d="M14.5 12.5h3.5M14.5 15.5h3.5"/></svg>
+        </span>
         <span>الإذاعة</span>
       </button>
       <button class="nav-item" data-view="deeni" onclick="App.navigate('deeni')">
-        <span class="nav-ic">🌙</span>
+        <span class="nav-ic">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.7 6.7 0 0 0 9.8 9.8Z"/></svg>
+        </span>
         <span>ديني</span>
       </button>
     </nav>
@@ -736,7 +811,7 @@
   <!-- تذييل التطبيق -->
   <footer style="text-align:center;padding:22px 16px calc(118px + env(safe-area-inset-bottom, 0px));color:var(--text-secondary);font-size:0.8rem;line-height:1.9;">
     <div>صدقة جارية — نسأل الله أن يجعله صدقة جارية نافعة للجميع</div>
-    <div style="font-weight:700;color:var(--gold-dark);">الإصدار 2.4</div>
+    <div style="font-weight:700;color:var(--gold-dark);">الإصدار 2.5</div>
   </footer>
 
   <div id="share-toast" class="share-toast" role="status" aria-live="polite"></div>

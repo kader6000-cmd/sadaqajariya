@@ -28,6 +28,8 @@ object NotificationHelper {
         ).apply {
             description = context.getString(R.string.adhan_channel_desc)
             setSound(null, null) // الصوت من الخدمة، مش من الإشعار
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 400, 200, 400)
         }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(channel)
@@ -56,10 +58,10 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val stopIntent = Intent(context, AdhanService::class.java).apply {
+        val stopIntent = Intent(context, PrayerAlarmReceiver::class.java).apply {
             action = AdhanService.ACTION_STOP
         }
-        val stopAdhan = PendingIntent.getService(
+        val stopAdhan = PendingIntent.getBroadcast(
             context, 1, stopIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -70,7 +72,20 @@ object NotificationHelper {
             context.getString(R.string.adhan_now_fmt, prayerName)
         }
 
+        // شاشة أذان كاملة فوق القفل — لو الإذن مش ممنوح (Android 14+)
+        // النظام بيكتفي بالإشعار العادي والخدمة بتشتغل زي ما هي.
+        val fullScreenIntent = Intent(context, AdhanAlarmActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(AdhanAlarmActivity.EXTRA_PRAYER_NAME, prayerName)
+            putExtra(AdhanAlarmActivity.EXTRA_IS_TEST, isTest)
+        }
+        val fullScreen = PendingIntent.getActivity(
+            context, 2, fullScreenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         return NotificationCompat.Builder(context, CHANNEL_ID)
+            .setFullScreenIntent(fullScreen, true)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(title)
             .setContentText(context.getString(R.string.app_name))

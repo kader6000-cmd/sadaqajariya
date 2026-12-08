@@ -261,6 +261,30 @@ window.PrayerModule = (() => {
     updateCountdown(nextKey);
   }
 
+
+  function updateHomePrayerHero(nextKey, hh, mm, ss) {
+    if (!timings) return;
+    const nameEl = document.getElementById('hero-next-name');
+    const timeEl = document.getElementById('hero-next-time');
+    const cdEl = document.getElementById('hero-countdown');
+    const cityEl = document.getElementById('hero-city-name');
+    const stripEl = document.getElementById('hero-prayers-strip');
+
+    if (nameEl) nameEl.textContent = PRAYER_NAMES[nextKey] || 'الفجر';
+    if (timeEl) timeEl.textContent = timings[nextKey] || '--:--';
+    if (cdEl) cdEl.textContent = `${hh}:${mm}:${ss}`;
+    if (cityEl) cityEl.textContent = coords.city || 'القاهرة، مصر';
+    if (stripEl) {
+      const five = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+      stripEl.innerHTML = five.map(k => `
+        <div class="hp-item ${k === nextKey ? 'active' : ''}">
+          <span>${PRAYER_NAMES[k]}</span>
+          <strong>${timings[k] || '--:--'}</strong>
+        </div>
+      `).join('');
+    }
+  }
+
   function updateCountdown(nextKey) {
     if (!timings || !timings[nextKey]) return;
     const now = new Date();
@@ -275,6 +299,7 @@ window.PrayerModule = (() => {
 
     const pill = document.getElementById('home-countdown-text');
     if (pill) pill.textContent = `${PRAYER_NAMES[nextKey]} ${hh}:${mm}:${ss}`;
+    updateHomePrayerHero(nextKey, hh, mm, ss);
   }
 
   // ================= الأذان =================
@@ -368,6 +393,7 @@ window.PrayerModule = (() => {
   }
 
   function checkAdhan() {
+    if (document.body.classList.contains('native-app')) return;
     if (!adhanEnabled || !timings) return;
     const now = new Date();
     const nowMins = now.getHours() * 60 + now.getMinutes();

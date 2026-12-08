@@ -2,6 +2,8 @@ package com.abdelkader.sadaqajariya
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationManager
+import android.net.Uri
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
@@ -55,6 +57,8 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var btnNotif: Button
     private lateinit var locationStatus: TextView
     private lateinit var btnLocation: Button
+    private lateinit var fullscreenStatus: TextView
+    private lateinit var btnFullscreen: Button
     private lateinit var nextPrayerText: TextView
     private lateinit var preAdhanSpinner: Spinner
     private lateinit var adhanVoiceSpinner: Spinner
@@ -82,6 +86,8 @@ class SettingsActivity : ComponentActivity() {
         btnNotif = findViewById(R.id.btn_notif)
         locationStatus = findViewById(R.id.location_status)
         btnLocation = findViewById(R.id.btn_location)
+        fullscreenStatus = findViewById(R.id.fullscreen_status)
+        btnFullscreen = findViewById(R.id.btn_fullscreen)
         nextPrayerText = findViewById(R.id.next_prayer_text)
         preAdhanSpinner = findViewById(R.id.pre_adhan_spinner)
         adhanVoiceSpinner = findViewById(R.id.adhan_voice_spinner)
@@ -215,6 +221,17 @@ class SettingsActivity : ComponentActivity() {
                 ),
                 REQUEST_LOCATION
             )
+        }
+
+        btnFullscreen.setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                        Uri.parse("package:$packageName")
+                    )
+                )
+            }
         }
 
         findViewById<Button>(R.id.btn_test_adhan).setOnClickListener {
@@ -356,6 +373,21 @@ class SettingsActivity : ComponentActivity() {
         } else {
             locationStatus.setText(R.string.location_missing)
             btnLocation.visibility = View.VISIBLE
+        }
+
+        // شاشة الأذان الكاملة فوق القفل (Android 14+ يحتاج منح يدوي)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            fullscreenStatus.setText(R.string.fullscreen_old_android)
+            btnFullscreen.visibility = View.GONE
+        } else {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (nm.canUseFullScreenIntent()) {
+                fullscreenStatus.setText(R.string.fullscreen_granted)
+                btnFullscreen.visibility = View.GONE
+            } else {
+                fullscreenStatus.setText(R.string.fullscreen_missing)
+                btnFullscreen.visibility = View.VISIBLE
+            }
         }
     }
 

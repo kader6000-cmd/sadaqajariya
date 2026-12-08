@@ -1360,3 +1360,255 @@ body.native-app .story-modal,
 body.native-app .book-modal {
   padding-top: calc(58px + var(--safe-top));
 }
+
+
+/* =========================================================
+   ترقية التصميم (Luxury Islamic UI — v2.5)
+   ========================================================= */
+
+/* إخفاء بطاقة تحميل تطبيق أندرويد عندما نكون بالفعل داخل تطبيق الأندرويد */
+body.native-app .apk-card {
+  display: none !important;
+}
+
+/* زخرفة إسلامية هندسية خفيفة في أعلى التطبيق */
+.top-backdrop {
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(255, 245, 214, 0.9), transparent 52%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23C69335' stroke-opacity='0.09' stroke-width='1'%3E%3Cpath d='M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(198, 147, 53, 0.22) 0%, rgba(251, 244, 228, 0) 100%);
+}
+
+html.dark .top-backdrop {
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(217, 169, 79, 0.16), transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23EBCB85' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M32 4 L40 24 L60 32 L40 40 L32 60 L24 40 L4 32 L24 24 Z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(180deg, rgba(217, 169, 79, 0.12) 0%, rgba(18, 24, 48, 0) 100%);
+}
+
+/* البطاقة البطولية لمواقيت الصلاة واتجاه القبلة */
+.hero-prayer-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 18px 16px 16px;
+  margin-bottom: 16px;
+  background: linear-gradient(145deg, #131B36 0%, #1E2C54 58%, #293B6B 100%);
+  color: #FFFDF8;
+  border: 1.5px solid rgba(243, 214, 143, 0.34);
+  box-shadow: 0 14px 32px rgba(18, 24, 48, 0.28);
+}
+.hero-pattern {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23F3D68F' stroke-opacity='0.08' stroke-width='1'%3E%3Cpolygon points='36,4 45,27 68,36 45,45 36,68 27,45 4,36 27,27'/%3E%3Ccircle cx='36' cy='36' r='14'/%3E%3C/g%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.hero-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.hero-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #F6DF9F;
+  background: rgba(246, 223, 159, 0.14);
+  border: 1px solid rgba(246, 223, 159, 0.28);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+.hero-next-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.hero-next-name {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+.hero-next-time {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #F6DF9F;
+}
+.hero-city {
+  font-size: 0.76rem;
+  color: rgba(255, 253, 248, 0.74);
+  margin-top: 2px;
+}
+.hero-countdown-box {
+  background: rgba(11, 16, 33, 0.45);
+  border: 1px solid rgba(246, 223, 159, 0.28);
+  border-radius: 16px;
+  padding: 8px 12px;
+  text-align: center;
+  min-width: 106px;
+  backdrop-filter: blur(8px);
+}
+.hero-cd-label {
+  font-size: 0.68rem;
+  color: rgba(246, 223, 159, 0.85);
+}
+.hero-cd-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #F6DF9F;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.hero-prayers-strip {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.hp-item {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 7px 3px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.7rem;
+  color: rgba(255, 253, 248, 0.8);
+}
+.hp-item strong {
+  font-size: 0.76rem;
+  color: #FFFDF8;
+  font-variant-numeric: tabular-nums;
+}
+.hp-item.active {
+  background: linear-gradient(160deg, rgba(226, 183, 91, 0.34), rgba(198, 147, 53, 0.18));
+  border-color: rgba(246, 223, 159, 0.65);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+.hp-item.active span,
+.hp-item.active strong {
+  color: #F9E6B3;
+}
+.hero-actions {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 8px;
+}
+.hero-btn-gold {
+  border: none;
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, #D29E3E, #EBC46D);
+  color: #1A1308;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: 0 6px 14px rgba(198, 147, 53, 0.32);
+}
+.hero-btn-glass {
+  border: 1px solid rgba(246, 223, 159, 0.38);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFDF8;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  backdrop-filter: blur(6px);
+}
+.hero-btn-gold:active, .hero-btn-glass:active {
+  transform: scale(0.97);
+}
+
+/* بطاقات الصلاة والقبلة في الشبكة الرئيسية */
+.card-royal {
+  background: linear-gradient(155deg, #1B274C 0%, #2B3D70 100%);
+  color: #FFFDF8;
+  border: 1px solid rgba(243, 223, 177, 0.28);
+}
+.card-royal .card-sub {
+  color: rgba(255, 253, 248, 0.78);
+}
+.card-gold-soft {
+  background: linear-gradient(155deg, #FDF1D6 0%, #FFF9EC 100%);
+  border: 1px solid rgba(198, 147, 53, 0.36);
+}
+html.dark .card-gold-soft {
+  background: linear-gradient(155deg, #322712 0%, #231C0F 100%);
+  border-color: rgba(217, 169, 79, 0.38);
+}
+
+/* تحسين شريط التنقل السفلي وأيقونات SVG */
+.bottom-nav {
+  padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px;
+  border: 1.5px solid rgba(198, 147, 53, 0.3);
+}
+html.dark .bottom-nav {
+  background: rgba(20, 27, 52, 0.94);
+  border-color: rgba(217, 169, 79, 0.28);
+}
+.nav-item .nav-ic {
+  display: grid;
+  place-items: center;
+  height: 24px;
+}
+.nav-item.active {
+  color: var(--gold-dark);
+  background: rgba(198, 147, 53, 0.14);
+}
+html.dark .nav-item.active {
+  color: #F6DF9F;
+  background: rgba(217, 169, 79, 0.18);
+}
+.nav-item-center.active {
+  background: transparent;
+}
+.nav-center-btn {
+  width: 54px;
+  height: 54px;
+  margin: -26px auto 2px;
+  background: linear-gradient(135deg, #C69335, #E8BE67);
+  box-shadow: 0 8px 20px rgba(198, 147, 53, 0.48);
+  border: 3px solid var(--surface);
+  transition: transform 0.18s ease;
+}
+.nav-item-center:active .nav-center-btn {
+  transform: scale(0.92);
+}
+
+/* ترقية بطاقة بوصلة القبلة */
+.qibla-card-luxury {
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-soft) 100%);
+  border: 1.5px solid rgba(198, 147, 53, 0.35);
+}
+.compass-dial {
+  width: 232px;
+  height: 232px;
+  box-shadow: 0 12px 30px rgba(132, 97, 37, 0.22), inset 0 0 22px rgba(198, 147, 53, 0.16);
+}
+html.dark .compass-dial {
+  background: radial-gradient(circle, #1E284A 0%, #121830 100%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 0 22px rgba(217, 169, 79, 0.14);
+}

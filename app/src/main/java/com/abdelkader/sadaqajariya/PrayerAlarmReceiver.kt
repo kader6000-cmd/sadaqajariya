@@ -6,16 +6,20 @@ import android.content.Intent
 import android.util.Log
 
 /**
- * بيستقبل منبّهات AlarmManager:
- * - ACTION_PRAYER: وقت صلاة — يشغّل الأذان (خدمة) أو إشعار بس لو
- *   التطبيق مفتوح قدامه (عشان أذان الويب اللي شغال جوه التطبيق
- *   ما يتداخلش مع أذان الخدمة ويشتغلوا فوق بعض).
+ * بيستقبل منبّهات AlarmManager وإيقاف الأذان من الإشعار:
+ * - ACTION_PRAYER: وقت صلاة — يشغّل AdhanService دائماً (سواء التطبيق مفتوح أو مغلق)
+ *   ثم يعيد جدولة الصلاة التالية لليوم القادم ويحدّث الويدجت.
+ * - ACTION_STOP_ADHAN: إيقاف الأذان بأمان من زر الإشعار.
  * - ACTION_RESCHEDULE: إعادة جدولة يومية — يجلب مواقيت اليوم الجديد.
  */
 class PrayerAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
+            AdhanService.ACTION_STOP -> {
+                Log.i(TAG, "stop adhan broadcast received")
+                AdhanService.stop(context.applicationContext)
+            }
             PrayerScheduler.ACTION_RESCHEDULE -> {
                 Log.i(TAG, "reschedule alarm fired")
                 val pending = goAsync()
@@ -40,30 +44,24 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 val kind = intent.getStringExtra(PrayerScheduler.EXTRA_AZKAR_KIND) ?: return
                 Log.i(TAG, "azkar reminder: $kind")
                 NotificationHelper.showAzkarNotification(context, kind)
-                // جدولة occurrence بكرة وباقي المنبّهات من جديد.
                 PrayerScheduler.scheduleAllAsync(context.applicationContext)
             }
             PrayerScheduler.ACTION_WIDGET_REFRESH -> {
                 Log.i(TAG, "widget refresh")
                 PrayerWidgetProvider.updateAll(context)
                 PrayerScheduler.scheduleWidgetRefresh(context.applicationContext)
-                // لو مواقيت النهاردة مش في الكاش (يوم جديد/تثبيت جديد) اجلبها.
                 if (PrayerScheduler.timingsForDate(context, java.util.Calendar.getInstance()) == null) {
                     PrayerScheduler.scheduleAllAsync(context.applicationContext)
                 }
             }
             PrayerScheduler.ACTION_PRAYER -> {
                 val prayerName = intent.getStringExtra(PrayerScheduler.EXTRA_PRAYER_NAME) ?: return
-                Log.i(TAG, "prayer alarm fired: $prayerName, appForeground=${MainActivity.isForeground}")
-                if (MainActivity.isForeground) {
-                    // التطبيق مفتوح: أذان الويب شغال جواه، نكتفي بالإشعار.
-                    NotificationHelper.showPrayerNotification(context, prayerName, isTest = false)
-                } else {
-                    AdhanService.start(context, prayerName, isTest = false)
-                }
-                // حدّث الويدجت للصلاة اللي بعدها.
+                Log.i(TAG, "prayer alarm fired: $prayerName")
+                // تشغيل الأذان دائماً عبر AdhanService لضمان عمله سواء التطبيق مفتوح أو مغلق
+                AdhanService.start(context.applicationContext, prayerName, isTest = false)
+                // تحديث الويدجت وإعادة جدولة باقي الصلوات (بما فيها صلاة الغد)
                 PrayerWidgetProvider.updateAll(context)
-                PrayerScheduler.scheduleWidgetRefresh(context.applicationContext)
+                PrayerScheduler.scheduleAllAsync(context.applicationContext)
             }
         }
     }

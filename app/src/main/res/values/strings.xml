@@ -60,4 +60,10 @@
     <string name="azkar_reminder_body">اضغط لفتح الأذكار — حصن المسلم</string>
     <string name="reminder_channel_name">التذكيرات</string>
     <string name="reminder_channel_desc">تنبيه قبل الأذان وتذكير أذكار الصباح والمساء</string>
+    <string name="alarm_phrase">صدقة جارية ابتغاء مرضاة الله</string>
+    <string name="fullscreen_title">شاشة الأذان الكاملة</string>
+    <string name="fullscreen_granted">ممنوح ✓ — شاشة الأذان هتظهر فوق شاشة القفل وقت الصلاة.</string>
+    <string name="fullscreen_missing">مش ممنوح — الأذان هيرن بالإشعار العادي، ومش هتظهر شاشة كاملة فوق القفل.</string>
+    <string name="fullscreen_button">منح إذن الشاشة الكاملة</string>
+    <string name="fullscreen_old_android">الشاشة الكاملة متاحة تلقائياً على إصدار أندرويد ده.</string>
 </resources>

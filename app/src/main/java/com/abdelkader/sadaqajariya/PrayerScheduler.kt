@@ -63,33 +63,52 @@ object PrayerScheduler {
         val today = Calendar.getInstance()
         var fetchedAny = false
         var anyScheduled = false
+        val scheduledPrayers = mutableSetOf<String>()
+        val scheduledPreAdhan = mutableSetOf<String>()
+        val nowMillis = System.currentTimeMillis()
+        // fallback افتراضي لمواقيت تقريبية فقط لو أول تشغيل بلا شبكة ولا كاش
+        val fallbackTimings = mapOf(
+            Prayers.FAJR to "05:05",
+            Prayers.SUNRISE to "06:35",
+            Prayers.DHUHR to "11:55",
+            Prayers.ASR to "14:40",
+            Prayers.MAGHRIB to "17:02",
+            Prayers.ISHA to "18:25"
+        )
 
         for (dayOffset in 0..1) {
             val cal = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, dayOffset) }
             val key = dateKey(cal.time)
             val fetched = fetchTimings(city.lat, city.lng, cal.time)
             if (fetched != null) fetchedAny = true
-            val timings = fetched ?: cached[key]
+            val realTimings = fetched ?: cached[key]
+            val timings = realTimings ?: if (cached.isEmpty()) fallbackTimings else null
             if (timings == null) {
                 Log.w(TAG, "no timings for offset=$dayOffset (fetch failed, no cache)")
                 continue
             }
-            timingsByDate[key] = timings
+            // المواقيت التقريبية الاحتياطية تُجدول فقط ولا تُحفظ في الكاش أبداً،
+            // عشان ما تظهرش في الويدجت/الإعدادات كأنها مواقيت حقيقية
+            // ولا تمنع محاولة الجلب الحقيقي بعد كده.
+            if (realTimings != null) timingsByDate[key] = realTimings
             if (!prefs.masterEnabled) continue
             for (prayerKey in Prayers.ALL) {
                 if (!prefs.isPrayerEnabled(prayerKey)) continue
                 val time = parseTime(cal, timings[prayerKey]) ?: continue
-                if (time.timeInMillis > System.currentTimeMillis()) {
+                // مهم جداً: نجدول كل صلاة لأقرب موعد قادم فقط حتى لا يمسح الغد منبّه اليوم!
+                if (prayerKey !in scheduledPrayers && time.timeInMillis > nowMillis + 5_000) {
                     scheduleOne(context, alarmManager, prayerKey, time)
+                    scheduledPrayers.add(prayerKey)
                     anyScheduled = true
                 }
                 val preMinutes = prefs.preAdhanMinutes
-                if (preMinutes > 0) {
+                if (preMinutes > 0 && prayerKey !in scheduledPreAdhan) {
                     val preTime = (time.clone() as Calendar).apply {
                         add(Calendar.MINUTE, -preMinutes)
                     }
-                    if (preTime.timeInMillis > System.currentTimeMillis()) {
+                    if (preTime.timeInMillis > nowMillis + 5_000) {
                         schedulePreAdhan(context, alarmManager, prayerKey, preMinutes, preTime)
+                        scheduledPreAdhan.add(prayerKey)
                     }
                 }
             }
@@ -148,10 +167,27 @@ object PrayerScheduler {
     }
 
     private fun scheduleOne(context: Context, alarmManager: AlarmManager, prayerKey: String, time: Calendar) {
-        scheduleExactOrInexact(
-            alarmManager, time.timeInMillis,
-            prayerPendingIntent(context, prayerKey), Prayers.arabicName(prayerKey)
-        )
+        val pendingIntent = prayerPendingIntent(context, prayerKey)
+        val label = Prayers.arabicName(prayerKey)
+        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+        if (canExact) {
+            try {
+                val showIntent = PendingIntent.getActivity(
+                    context, 0,
+                    Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val info = AlarmManager.AlarmClockInfo(time.timeInMillis, showIntent)
+                alarmManager.setAlarmClock(info, pendingIntent)
+                Log.i(TAG, "scheduled AlarmClock for $label at ${Date(time.timeInMillis)}")
+                return
+            } catch (e: SecurityException) {
+                Log.w(TAG, "setAlarmClock denied for $label, falling back", e)
+            }
+        }
+        scheduleExactOrInexact(alarmManager, time.timeInMillis, pendingIntent, label)
     }
 
     private fun schedulePreAdhan(
