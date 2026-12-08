@@ -57,6 +57,13 @@ window.HadithModule = (() => {
     done();
   }
 
+  function shareHadithCard(coll, n) {
+    const h = findHadith(coll, n);
+    if (h && window.ShareCardModule) {
+      window.ShareCardModule.open(h.text, `${COLL_NAMES[h.coll]} — حديث رقم ${arNum(h.n)}`, '📜 من أحاديث النبي ﷺ');
+    }
+  }
+
   function copyHadith(coll, n, btn) {
     const h = findHadith(coll, n);
     if (h) copyText(h.text, btn);
@@ -75,7 +82,7 @@ window.HadithModule = (() => {
         <div style="font-weight:800;font-size:0.95rem;margin-bottom:4px;">📖 حديث اليوم</div>
         <div style="font-size:0.78rem;color:var(--gold-dark);font-weight:700;margin-bottom:8px;">${COLL_NAMES[h.coll]} · حديث رقم ${arNum(h.n)}</div>
         <div class="hadith-text">${escapeHtml(h.text)}</div>
-        <button class="btn-outline" style="margin-top:10px;" onclick="HadithModule.copyHadith('${h.coll}', ${h.n}, this)">نسخ الحديث 📋</button>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="btn-outline" onclick="HadithModule.copyHadith('${h.coll}', ${h.n}, this)">نسخ الحديث 📋</button><button class="btn-primary" onclick="HadithModule.shareHadithCard('${h.coll}', ${h.n})">🖼️ مشاركة كبطاقة</button></div>
       </div>`;
   }
 
@@ -156,5 +163,5 @@ window.HadithModule = (() => {
     if (input) input.addEventListener('input', renderList);
   }
 
-  return { init, setCollection, toggle, copyHadith };
+  return { init, setCollection, toggle, copyHadith, shareHadithCard };
 })();

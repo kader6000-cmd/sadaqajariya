@@ -66,4 +66,22 @@
     <string name="fullscreen_missing">مش ممنوح — الأذان هيرن بالإشعار العادي، ومش هتظهر شاشة كاملة فوق القفل.</string>
     <string name="fullscreen_button">منح إذن الشاشة الكاملة</string>
     <string name="fullscreen_old_android">الشاشة الكاملة متاحة تلقائياً على إصدار أندرويد ده.</string>
+    <string name="periodic_azkar_switch">إشعارات الأذكار الدورية للساعة والهاتف</string>
+    <string name="periodic_azkar_channel_name">أذكار كل 5 دقائق (للساعة والهاتف)</string>
+    <string name="periodic_azkar_channel_desc">إشعارات دورية قصيرة بالأذكار تظهر على الساعة الذكية والهاتف كل 5 دقائق</string>
+    <string name="periodic_azkar_notif_title">📿 ذِكر الله</string>
+    <string name="fajr_custom_adhan_switch">أذان الفجر المخصص («الصلاة خير من النوم»)</string>
+    <string name="periodic_interval_label">تكرار إشعارات الأذكار للساعة والهاتف</string>
+    <string name="quiet_hours_switch">وضع النوم الهادئ (إيقاف الأذكار الدورية ليلاً)</string>
+    <string name="quiet_start_fmt">بداية الهدوء الليلي: %1$s</string>
+    <string name="quiet_end_fmt">نهاية الهدوء الليلي: %1$s</string>
+    <string name="auto_dnd_title">وضع عدم الإزعاج التلقائي وقت الصلاة</string>
+    <string name="auto_dnd_switch">صامت تلقائياً بعد الأذان بـ 10 دقائق لمدة 20 دقيقة</string>
+    <string name="dnd_granted">إذن عدم الإزعاج ممنوح ✓</string>
+    <string name="dnd_missing">يحتاج إذن «عدم الإزعاج» لتحويل الهاتف للصامت تلقائياً وقت الصلاة.</string>
+    <string name="dnd_button">منح إذن عدم الإزعاج</string>
+    <string name="battery_title">استثناء تحسين البطارية (مهم لهواتف سامسونج)</string>
+    <string name="battery_granted">مستثنى ✓ — المنبّهات والأذان يعملان بدون قيود البطارية.</string>
+    <string name="battery_missing">غير مستثنى — يُنصح بالاستثناء لضمان رنين الأذان في موعده تماماً.</string>
+    <string name="battery_button">استثناء التطبيق من تحسين البطارية</string>
 </resources>

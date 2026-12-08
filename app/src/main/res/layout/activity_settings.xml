@@ -133,6 +133,15 @@
             android:background="@drawable/bg_card"
             android:padding="8dp" />
 
+        <Switch
+            android:id="@+id/switch_fajr_custom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/fajr_custom_adhan_switch"
+            android:textColor="@color/text_on_dark"
+            android:textSize="16sp" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -166,6 +175,63 @@
             android:text="@string/azkar_evening_switch"
             android:textColor="@color/text_on_dark"
             android:textSize="17sp" />
+
+        <Switch
+            android:id="@+id/switch_periodic_azkar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/periodic_azkar_switch"
+            android:textColor="@color/text_on_dark"
+            android:textSize="16sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/periodic_interval_label"
+            android:textColor="@color/gold"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/periodic_interval_spinner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_card"
+            android:padding="8dp" />
+
+        <Switch
+            android:id="@+id/switch_quiet_hours"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/quiet_hours_switch"
+            android:textColor="@color/text_on_dark"
+            android:textSize="15sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/btn_quiet_start"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/quiet_start_fmt"
+                android:textSize="13sp" />
+            <Button
+                android:id="@+id/btn_quiet_end"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/quiet_end_fmt"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <Button
             android:id="@+id/btn_azkar_evening_time"
@@ -296,6 +362,63 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/fullscreen_button" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/auto_dnd_title"
+            android:textColor="@color/gold"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Switch
+            android:id="@+id/switch_auto_dnd"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/auto_dnd_switch"
+            android:textColor="@color/text_on_dark"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/dnd_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/text_on_dark"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btn_dnd_perm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/dnd_button" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/battery_title"
+            android:textColor="@color/gold"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/battery_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/text_on_dark"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btn_battery_opt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/battery_button" />
 
         <Button
             android:id="@+id/btn_test_adhan"

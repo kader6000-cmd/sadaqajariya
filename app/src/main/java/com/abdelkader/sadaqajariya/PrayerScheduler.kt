@@ -27,6 +27,9 @@ object PrayerScheduler {
     const val ACTION_PRAYER = "com.abdelkader.sadaqajariya.ACTION_PRAYER"
     const val ACTION_PRE_ADHAN = "com.abdelkader.sadaqajariya.ACTION_PRE_ADHAN"
     const val ACTION_AZKAR = "com.abdelkader.sadaqajariya.ACTION_AZKAR"
+    const val ACTION_PERIODIC_AZKAR = "com.abdelkader.sadaqajariya.ACTION_PERIODIC_AZKAR"
+    const val ACTION_DND_START = "com.abdelkader.sadaqajariya.ACTION_DND_START"
+    const val ACTION_DND_END = "com.abdelkader.sadaqajariya.ACTION_DND_END"
     const val ACTION_WIDGET_REFRESH = "com.abdelkader.sadaqajariya.ACTION_WIDGET_REFRESH"
     const val ACTION_RESCHEDULE = "com.abdelkader.sadaqajariya.ACTION_RESCHEDULE"
     const val EXTRA_PRAYER_KEY = "prayer_key"
@@ -40,6 +43,9 @@ object PrayerScheduler {
     private const val AZKAR_MORNING_REQUEST_CODE = 210
     private const val AZKAR_EVENING_REQUEST_CODE = 211
     private const val WIDGET_REFRESH_REQUEST_CODE = 220
+    private const val PERIODIC_AZKAR_REQUEST_CODE = 230
+    private const val DND_START_REQUEST_CODE = 240
+    private const val DND_END_REQUEST_CODE = 241
 
     data class NextPrayer(
         val key: String,
@@ -127,6 +133,9 @@ object PrayerScheduler {
         if (prefs.azkarEveningEnabled) {
             scheduleAzkar(context, alarmManager, AZKAR_EVENING, prefs.azkarEveningMinutes)
         }
+        if (prefs.periodicAzkarEnabled) {
+            schedulePeriodicAzkar(context)
+        }
 
         scheduleDailyReschedule(context, alarmManager)
         PrayerWidgetProvider.updateAll(context)
@@ -142,6 +151,7 @@ object PrayerScheduler {
         }
         alarmManager.cancel(azkarPendingIntent(context, AZKAR_MORNING))
         alarmManager.cancel(azkarPendingIntent(context, AZKAR_EVENING))
+        alarmManager.cancel(periodicAzkarPendingIntent(context))
         alarmManager.cancel(widgetRefreshPendingIntent(context))
         alarmManager.cancel(reschedulePendingIntent(context))
     }
@@ -286,6 +296,60 @@ object PrayerScheduler {
         }
         return PendingIntent.getBroadcast(
             context, Prayers.preAdhanRequestCode(prayerKey), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    fun schedulePeriodicAzkar(context: Context) {
+        val prefs = PrayerPrefs(context)
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (!prefs.periodicAzkarEnabled) {
+            alarmManager.cancel(periodicAzkarPendingIntent(context))
+            return
+        }
+        val intervalMs = prefs.periodicAzkarIntervalMinutes * 60 * 1000L
+        val triggerAt = System.currentTimeMillis() + intervalMs
+        scheduleExactOrInexact(alarmManager, triggerAt, periodicAzkarPendingIntent(context), "periodic azkar ${prefs.periodicAzkarIntervalMinutes}m")
+    }
+
+    /** هل الوقت الحالي ضمن ساعات النوم الهادئ؟ */
+    fun isWithinQuietHours(prefs: PrayerPrefs, now: Calendar = Calendar.getInstance()): Boolean {
+        if (!prefs.quietHoursEnabled) return false
+        val current = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+        val start = prefs.quietStartMinutes
+        val end = prefs.quietEndMinutes
+        return if (start <= end) {
+            current in start until end
+        } else {
+            // يمتد عبر منتصف الليل (مثال: 23:00 إلى 06:00)
+            current >= start || current < end
+        }
+    }
+
+    /** جدولة وضع عدم الإزعاج التلقائي: يبدأ بعد الأذان بـ 10 دقائق وينتهي بعد 30 دقيقة. */
+    fun schedulePrayerDnd(context: Context) {
+        val prefs = PrayerPrefs(context)
+        if (!prefs.autoDndEnabled) return
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val now = System.currentTimeMillis()
+        scheduleExactOrInexact(alarmManager, now + 10 * 60 * 1000L, dndPendingIntent(context, ACTION_DND_START, DND_START_REQUEST_CODE), "auto DND start")
+        scheduleExactOrInexact(alarmManager, now + 30 * 60 * 1000L, dndPendingIntent(context, ACTION_DND_END, DND_END_REQUEST_CODE), "auto DND end")
+    }
+
+    private fun dndPendingIntent(context: Context, actionName: String, code: Int): PendingIntent {
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply { action = actionName }
+        return PendingIntent.getBroadcast(
+            context, code, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun periodicAzkarPendingIntent(context: Context): PendingIntent {
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+            action = ACTION_PERIODIC_AZKAR
+        }
+        return PendingIntent.getBroadcast(
+            context, PERIODIC_AZKAR_REQUEST_CODE, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }

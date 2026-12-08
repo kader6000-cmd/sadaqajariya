@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sadaqa-jariya-v9';
+const CACHE_NAME = 'sadaqa-jariya-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ const ASSETS = [
   './js/modules/hadith.js',
   './js/modules/books.js',
   './js/modules/zakat.js',
+  './js/modules/sharecard.js',
   './assets/audio/adhan-rifaat.mp3',
   './assets/audio/adhan-makkah.mp3',
   './assets/audio/adhan-madinah.mp3',
@@ -72,6 +73,22 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.origin !== location.origin) return;
+  // Network-first for page/styles/scripts so updates land on the next
+  // load without a manual hard refresh; cache is the offline fallback.
+  const isAppCode = e.request.mode === 'navigate' ||
+    /\.(html|css|js)$/.test(url.pathname);
+  if (isAppCode) {
+    e.respondWith(
+      fetch(e.request).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+        }
+        return res;
+      }).catch(() => caches.match(e.request, { ignoreSearch: true }))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then((cached) => cached || fetch(e.request))
   );

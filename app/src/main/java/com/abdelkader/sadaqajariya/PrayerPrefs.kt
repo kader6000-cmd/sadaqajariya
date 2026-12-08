@@ -40,6 +40,11 @@ class PrayerPrefs(context: Context) {
         get() = prefs.getString(KEY_ADHAN_VOICE, "rifaat") ?: "rifaat"
         set(value) = prefs.edit().putString(KEY_ADHAN_VOICE, value).apply()
 
+    /** أذان الفجر المخصص («الصلاة خير من النوم»). */
+    var fajrCustomAdhanEnabled: Boolean
+        get() = prefs.getBoolean(KEY_FAJR_CUSTOM_ADHAN, false)
+        set(value) = prefs.edit().putBoolean(KEY_FAJR_CUSTOM_ADHAN, value).apply()
+
     var azkarMorningEnabled: Boolean
         get() = prefs.getBoolean(KEY_AZKAR_MORNING_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_AZKAR_MORNING_ENABLED, value).apply()
@@ -47,6 +52,42 @@ class PrayerPrefs(context: Context) {
     var azkarEveningEnabled: Boolean
         get() = prefs.getBoolean(KEY_AZKAR_EVENING_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_AZKAR_EVENING_ENABLED, value).apply()
+
+    /** إشعارات الأذكار الدورية للساعة والهاتف */
+    var periodicAzkarEnabled: Boolean
+        get() = prefs.getBoolean(KEY_PERIODIC_AZKAR_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_PERIODIC_AZKAR_ENABLED, value).apply()
+
+    /** الفترة بالدقائق: 5 / 15 / 30 / 60 */
+    var periodicAzkarIntervalMinutes: Int
+        get() = prefs.getInt(KEY_PERIODIC_AZKAR_INTERVAL, 5).coerceIn(5, 60)
+        set(value) = prefs.edit().putInt(KEY_PERIODIC_AZKAR_INTERVAL, value).apply()
+
+    var periodicAzkarIndex: Int
+        get() = prefs.getInt(KEY_PERIODIC_AZKAR_INDEX, 0)
+        set(value) = prefs.edit().putInt(KEY_PERIODIC_AZKAR_INDEX, value).apply()
+
+    /** وضع النوم الهادئ (إيقاف إشعارات الأذكار الدورية ليلاً) */
+    var quietHoursEnabled: Boolean
+        get() = prefs.getBoolean(KEY_QUIET_HOURS_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_QUIET_HOURS_ENABLED, value).apply()
+
+    var quietStartMinutes: Int
+        get() = prefs.getInt(KEY_QUIET_START_MINUTES, 23 * 60)
+        set(value) = prefs.edit().putInt(KEY_QUIET_START_MINUTES, value).apply()
+
+    var quietEndMinutes: Int
+        get() = prefs.getInt(KEY_QUIET_END_MINUTES, 6 * 60)
+        set(value) = prefs.edit().putInt(KEY_QUIET_END_MINUTES, value).apply()
+
+    /** وضع عدم الإزعاج التلقائي وقت الصلاة (بعد الأذان بـ 10 دقائق لمدة 20 دقيقة) */
+    var autoDndEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_DND_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_DND_ENABLED, value).apply()
+
+    var previousDndFilter: Int
+        get() = prefs.getInt(KEY_PREV_DND_FILTER, -1)
+        set(value) = prefs.edit().putInt(KEY_PREV_DND_FILTER, value).apply()
 
     /** وقت تذكير أذكار الصباح بالدقائق من منتصف الليل. الافتراضي 07:00. */
     var azkarMorningMinutes: Int
@@ -81,8 +122,17 @@ class PrayerPrefs(context: Context) {
         private const val KEY_EXACT_PROMPTED = "exact_alarm_prompted"
         private const val KEY_PRE_ADHAN_MINUTES = "pre_adhan_minutes"
         private const val KEY_ADHAN_VOICE = "adhan_voice"
+        private const val KEY_FAJR_CUSTOM_ADHAN = "fajr_custom_adhan_enabled"
         private const val KEY_AZKAR_MORNING_ENABLED = "azkar_morning_enabled"
         private const val KEY_AZKAR_EVENING_ENABLED = "azkar_evening_enabled"
+        private const val KEY_PERIODIC_AZKAR_ENABLED = "periodic_azkar_enabled"
+        private const val KEY_PERIODIC_AZKAR_INTERVAL = "periodic_azkar_interval_min"
+        private const val KEY_PERIODIC_AZKAR_INDEX = "periodic_azkar_index"
+        private const val KEY_QUIET_HOURS_ENABLED = "quiet_hours_enabled"
+        private const val KEY_QUIET_START_MINUTES = "quiet_start_minutes"
+        private const val KEY_QUIET_END_MINUTES = "quiet_end_minutes"
+        private const val KEY_AUTO_DND_ENABLED = "auto_dnd_enabled"
+        private const val KEY_PREV_DND_FILTER = "previous_dnd_filter"
         private const val KEY_AZKAR_MORNING_MINUTES = "azkar_morning_minutes"
         private const val KEY_AZKAR_EVENING_MINUTES = "azkar_evening_minutes"
         private const val KEY_LAST_TIMINGS_CITY = "last_timings_city_index"

@@ -152,10 +152,56 @@ window.App = (() => {
     }
   }
 
+  function getDedicationName() {
+    try { return (localStorage.getItem('sj_dedication_name') || '').trim(); } catch (e) { return ''; }
+  }
+
+  function editDedication() {
+    const current = getDedicationName();
+    const val = prompt('اكتب اسم شخص متوفى أو عزيز لإهداء ثواب التطبيق صدقة جارية عنه (اتركه فارغاً للإلغاء):', current);
+    if (val === null) return;
+    try { localStorage.setItem('sj_dedication_name', val.trim()); } catch (e) {}
+    renderDedication();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function renderDedication() {
+    const el = document.getElementById('dedication-home');
+    if (!el) return;
+    const name = getDedicationName();
+    if (name) {
+      el.innerHTML = `
+        <div class="card dedication-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+              <div style="font-size:0.76rem;color:var(--gold-dark);font-weight:800;">🤲 صدقة جارية عن</div>
+              <div style="font-weight:800;font-size:1.05rem;margin-top:2px;">${escapeHtml(name)}</div>
+              <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:3px;">اللهم اغفر له وارحمه واجعل هذا العمل في ميزان حسناته</div>
+            </div>
+            <button class="btn-outline" style="padding:6px 10px;font-size:0.78rem;" onclick="App.editDedication()">تعديل</button>
+          </div>
+        </div>`;
+    } else {
+      el.innerHTML = `
+        <div class="card dedication-card" style="cursor:pointer;" onclick="App.editDedication()">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+              <div style="font-weight:800;font-size:0.92rem;">🤲 إهداء ثواب «صدقة جارية عن...»</div>
+              <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:2px;">اضغط لكتابة اسم متوفى أو عزيز ليظهر الدعاء له عند الفتح والمشاركة</div>
+            </div>
+            <span style="color:var(--gold-dark);font-weight:800;">+ إضافة</span>
+          </div>
+        </div>`;
+    }
+  }
+
   function shareAppText() {
     return [
       '🌙 تطبيق صدقة جارية — القرآن الكريم والأذكار ومواقيت الصلاة والأحاديث والكتب الإسلامية',
-      'صدقة جارية ابتغاء مرضاة الله',
+      getDedicationName() ? `صدقة جارية عن: ${getDedicationName()} — اللهم اغفر له وارحمه` : 'صدقة جارية ابتغاء مرضاة الله',
       `🌐 نسخة الويب: ${WEB_APP_URL}`,
       `📱 تطبيق أندرويد: ${APK_DOWNLOAD_URL}`,
       'شاركه مع من تحب، فالدال على الخير كفاعله.'
@@ -273,6 +319,7 @@ window.App = (() => {
     window.BooksModule.init();
     window.ZakatModule.init();
     renderAsma();
+    renderDedication();
     attachAzkarSwipe();
 
     // فتح مباشر للأذكار من إشعار أندرويد: ?azkar=morning أو evening
@@ -291,7 +338,7 @@ window.App = (() => {
     }
   }
 
-  return { init, navigate, openQibla, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, showAsmaMeaning, toggleTheme, swipeDirection };
+  return { init, navigate, openQibla, editDedication, renderDedication, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, showAsmaMeaning, toggleTheme, swipeDirection };
 })();
 
 document.addEventListener('DOMContentLoaded', () => window.App.init());

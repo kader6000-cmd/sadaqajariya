@@ -1,8 +1,10 @@
 package com.abdelkader.sadaqajariya
 
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -16,8 +18,7 @@ import androidx.core.app.ServiceCompat
 
 /**
  * Foreground service بيشغّل صوت الأذان المختار من res/raw
- * (رفعت افتراضياً، أو مكة، أو المدينة)
- * متوافق تماماً مع Android 14/15 (targetSdk 35) مع WakeLock و AudioFocus.
+ * مع دعم أذان الفجر المخصص («الصلاة خير من النوم») وإيقاف الصوت بأزرار الصوت.
  */
 class AdhanService : Service() {
 
@@ -25,6 +26,45 @@ class AdhanService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var audioManager: AudioManager? = null
     private var focusRequest: AudioFocusRequest? = null
+    private var playbackStartedAt: Long = 0L
+    private var volumeReceiverRegistered = false
+
+    private val volumeKeyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != "android.media.VOLUME_CHANGED_ACTION") return
+            if (System.currentTimeMillis() - playbackStartedAt < 700L) return
+            val newVol = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1)
+            val oldVol = intent.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -1)
+            if (newVol != oldVol) {
+                Log.i(TAG, "Volume button pressed while adhan playing -> stopping")
+                cleanupAndStop()
+            }
+        }
+    }
+
+    private fun registerVolumeReceiver() {
+        if (volumeReceiverRegistered) return
+        try {
+            val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(volumeKeyReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(volumeKeyReceiver, filter)
+            }
+            volumeReceiverRegistered = true
+        } catch (e: Exception) {
+            Log.w(TAG, "registerVolumeReceiver failed", e)
+        }
+    }
+
+    private fun unregisterVolumeReceiver() {
+        if (!volumeReceiverRegistered) return
+        try {
+            unregisterReceiver(volumeKeyReceiver)
+        } catch (ignored: Exception) {
+        }
+        volumeReceiverRegistered = false
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -36,6 +76,7 @@ class AdhanService : Service() {
                 return START_NOT_STICKY
             }
             else -> {
+                val prayerKey = intent?.getStringExtra(EXTRA_PRAYER_KEY) ?: ""
                 val prayerName = intent?.getStringExtra(EXTRA_PRAYER_NAME) ?: ""
                 val isTest = intent?.getBooleanExtra(EXTRA_IS_TEST, false) ?: false
                 val notification = NotificationHelper.buildNotification(this, prayerName, isTest)
@@ -58,7 +99,7 @@ class AdhanService : Service() {
                     return START_NOT_STICKY
                 }
                 acquireWakeLock()
-                playAdhan()
+                playAdhan(prayerKey, isTest)
                 return START_NOT_STICKY
             }
         }
@@ -73,7 +114,7 @@ class AdhanService : Service() {
                 "sadaqajariya:adhan_wakelock"
             ).apply {
                 setReferenceCounted(false)
-                acquire(5 * 60 * 1000L) // حد أقصى 5 دقائق لحماية البطارية
+                acquire(5 * 60 * 1000L)
             }
         } catch (e: Exception) {
             Log.w(TAG, "WakeLock acquire failed", e)
@@ -123,13 +164,20 @@ class AdhanService : Service() {
         focusRequest = null
     }
 
-    private fun playAdhan() {
+    private fun playAdhan(prayerKey: String, isTest: Boolean) {
         stopPlayback()
         try {
-            val rawId = when (PrayerPrefs(this).adhanVoice) {
-                "makkah" -> R.raw.adhan_makkah
-                "madinah" -> R.raw.adhan_madinah
-                else -> R.raw.adhan_rifaat
+            val prefs = PrayerPrefs(this)
+            // أذان الفجر المخصص يتضمن «الصلاة خير من النوم» (ملف أذان المدينة)
+            val useFajrSpecial = !isTest && prayerKey == Prayers.FAJR && prefs.fajrCustomAdhanEnabled
+            val rawId = if (useFajrSpecial) {
+                R.raw.adhan_madinah
+            } else {
+                when (prefs.adhanVoice) {
+                    "makkah" -> R.raw.adhan_makkah
+                    "madinah" -> R.raw.adhan_madinah
+                    else -> R.raw.adhan_rifaat
+                }
             }
             val afd = resources.openRawResourceFd(rawId)
                 ?: run { Log.e(TAG, "adhan raw resource missing"); cleanupAndStop(); return }
@@ -157,8 +205,10 @@ class AdhanService : Service() {
                 prepare()
                 start()
             }
+            playbackStartedAt = System.currentTimeMillis()
             isPlaying = true
-            Log.i(TAG, "adhan playing successfully")
+            registerVolumeReceiver()
+            Log.i(TAG, "adhan playing successfully (fajrSpecial=$useFajrSpecial)")
         } catch (e: Exception) {
             Log.e(TAG, "failed to play adhan", e)
             cleanupAndStop()
@@ -180,6 +230,8 @@ class AdhanService : Service() {
     }
 
     private fun cleanupAndStop() {
+        isPlaying = false
+        unregisterVolumeReceiver()
         stopPlayback()
         releaseWakeLock()
         try {
@@ -191,7 +243,6 @@ class AdhanService : Service() {
         stopSelf()
     }
 
-    /** يعلم شاشة الأذان الكاملة إن الأذان خلص/اتوقف فتقفل نفسها. */
     private fun notifyFinished() {
         isPlaying = false
         try {
@@ -201,6 +252,8 @@ class AdhanService : Service() {
     }
 
     override fun onDestroy() {
+        isPlaying = false
+        unregisterVolumeReceiver()
         stopPlayback()
         releaseWakeLock()
         notifyFinished()
@@ -212,17 +265,18 @@ class AdhanService : Service() {
         const val ACTION_START = "com.abdelkader.sadaqajariya.ACTION_START_ADHAN"
         const val ACTION_STOP = "com.abdelkader.sadaqajariya.ACTION_STOP_ADHAN"
         const val ACTION_ADHAN_FINISHED = "com.abdelkader.sadaqajariya.ACTION_ADHAN_FINISHED"
+        const val EXTRA_PRAYER_KEY = "prayer_key"
         const val EXTRA_PRAYER_NAME = "prayer_name"
         const val EXTRA_IS_TEST = "is_test"
 
-        /** حالة التشغيل الحالية — شاشة الأذان الكاملة بتتابعها. */
         @Volatile
         var isPlaying: Boolean = false
             private set
 
-        fun start(context: Context, prayerName: String, isTest: Boolean) {
+        fun start(context: Context, prayerName: String, isTest: Boolean, prayerKey: String = "") {
             val intent = Intent(context, AdhanService::class.java).apply {
                 action = ACTION_START
+                putExtra(EXTRA_PRAYER_KEY, prayerKey)
                 putExtra(EXTRA_PRAYER_NAME, prayerName)
                 putExtra(EXTRA_IS_TEST, isTest)
             }

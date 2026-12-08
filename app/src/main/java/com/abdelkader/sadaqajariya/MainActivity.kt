@@ -11,9 +11,12 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.webkit.GeolocationPermissions
+import android.webkit.JsPromptResult
+import android.widget.EditText
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
+import android.view.KeyEvent
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -129,6 +132,19 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (AdhanService.isPlaying &&
+            (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+                event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                AdhanService.stop(applicationContext)
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onDestroy() {
         webView.destroy()
         super.onDestroy()
@@ -169,6 +185,25 @@ class MainActivity : ComponentActivity() {
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
+            // prompt() الويب (إهداء الثواب) — من غيره بيرجع null في WebView.
+            override fun onJsPrompt(
+                view: WebView?, url: String?, message: String?,
+                defaultValue: String?, result: JsPromptResult?
+            ): Boolean {
+                val input = EditText(this@MainActivity).apply {
+                    setText(defaultValue ?: "")
+                    setSelection(text.length)
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(message)
+                    .setView(input)
+                    .setPositiveButton("حفظ") { _, _ -> result?.confirm(input.text.toString()) }
+                    .setNegativeButton("إلغاء") { _, _ -> result?.cancel() }
+                    .setOnCancelListener { result?.cancel() }
+                    .show()
+                return true
+            }
+
             // زرار GPS جوه الويب بيطلب الموقع — المستخدم داس عليه بنفسه.
             // لا يكفي منح WebView؛ لازم إذن موقع أندرويد نفسه أولاً.
             override fun onGeolocationPermissionsShowPrompt(

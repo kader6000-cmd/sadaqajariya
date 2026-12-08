@@ -17,6 +17,8 @@ object NotificationHelper {
 
     const val CHANNEL_ID = "adhan_channel"
     const val REMINDER_CHANNEL_ID = "reminder_channel"
+    const val PERIODIC_AZKAR_CHANNEL_ID = "periodic_azkar_channel"
+    const val PERIODIC_AZKAR_NOTIFICATION_ID = 1300
     const val NOTIFICATION_ID = 1001
 
     fun createChannel(context: Context) {
@@ -41,6 +43,15 @@ object NotificationHelper {
             description = context.getString(R.string.reminder_channel_desc)
         }
         manager.createNotificationChannel(reminder)
+        val periodic = NotificationChannel(
+            PERIODIC_AZKAR_CHANNEL_ID,
+            context.getString(R.string.periodic_azkar_channel_name),
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+            description = context.getString(R.string.periodic_azkar_channel_desc)
+            enableVibration(true)
+        }
+        manager.createNotificationChannel(periodic)
     }
 
     fun buildNotification(
@@ -165,6 +176,58 @@ object NotificationHelper {
         try {
             NotificationManagerCompat.from(context)
                 .notify(if (isMorning) 1200 else 1201, notification)
+        } catch (e: SecurityException) {
+        }
+    }
+
+
+    private val PERIODIC_AZKAR_LIST = listOf(
+        "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
+        "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ",
+        "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ",
+        "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+        "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+        "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ",
+        "لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",
+        "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ",
+        "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي",
+        "حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
+        "رَبِّ اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ",
+        "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ"
+    )
+
+    /** إشعار ذكر دوري كل 5 دقائق — يظهر على الساعة الذكية والهاتف. */
+    fun showPeriodicAzkarNotification(context: Context) {
+        createChannel(context)
+        val prefs = PrayerPrefs(context)
+        val idx = prefs.periodicAzkarIndex % PERIODIC_AZKAR_LIST.size
+        val zikr = PERIODIC_AZKAR_LIST[idx]
+        prefs.periodicAzkarIndex = (idx + 1) % PERIODIC_AZKAR_LIST.size
+
+        val openApp = PendingIntent.getActivity(
+            context, 30,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, PERIODIC_AZKAR_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(context.getString(R.string.periodic_azkar_notif_title))
+            .setContentText(zikr)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(zikr))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setLocalOnly(false)
+            .setOnlyAlertOnce(false)
+            .setContentIntent(openApp)
+            .setAutoCancel(true)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(context).notify(PERIODIC_AZKAR_NOTIFICATION_ID, notification)
         } catch (e: SecurityException) {
         }
     }

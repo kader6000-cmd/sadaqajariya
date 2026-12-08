@@ -1,16 +1,13 @@
 package com.abdelkader.sadaqajariya
 
+import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
 
 /**
- * بيستقبل منبّهات AlarmManager وإيقاف الأذان من الإشعار:
- * - ACTION_PRAYER: وقت صلاة — يشغّل AdhanService دائماً (سواء التطبيق مفتوح أو مغلق)
- *   ثم يعيد جدولة الصلاة التالية لليوم القادم ويحدّث الويدجت.
- * - ACTION_STOP_ADHAN: إيقاف الأذان بأمان من زر الإشعار.
- * - ACTION_RESCHEDULE: إعادة جدولة يومية — يجلب مواقيت اليوم الجديد.
+ * بيستقبل منبّهات AlarmManager وإيقاف الأذان من الإشعار ووضع عدم الإزعاج التلقائي.
  */
 class PrayerAlarmReceiver : BroadcastReceiver() {
 
@@ -40,6 +37,48 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     NotificationHelper.showPreAdhanNotification(context, prayerKey, prayerName, minutes)
                 }
             }
+            PrayerScheduler.ACTION_PERIODIC_AZKAR -> {
+                val prefs = PrayerPrefs(context)
+                if (prefs.periodicAzkarEnabled) {
+                    if (!PrayerScheduler.isWithinQuietHours(prefs)) {
+                        NotificationHelper.showPeriodicAzkarNotification(context)
+                    } else {
+                        Log.i(TAG, "periodic azkar skipped (quiet hours)")
+                    }
+                    PrayerScheduler.schedulePeriodicAzkar(context.applicationContext)
+                }
+            }
+            PrayerScheduler.ACTION_DND_START -> {
+                val prefs = PrayerPrefs(context)
+                if (!prefs.autoDndEnabled) return
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                if (nm.isNotificationPolicyAccessGranted) {
+                    try {
+                        if (prefs.previousDndFilter == -1) prefs.previousDndFilter = nm.currentInterruptionFilter
+                        nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS)
+                        Log.i(TAG, "Auto DND enabled for prayer")
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Auto DND start failed", e)
+                    }
+                }
+            }
+            PrayerScheduler.ACTION_DND_END -> {
+                val prefs = PrayerPrefs(context)
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                if (nm.isNotificationPolicyAccessGranted) {
+                    try {
+                        val prev = prefs.previousDndFilter
+                        if (prev == -1) return
+                        val restore = if (prev >= NotificationManager.INTERRUPTION_FILTER_ALL) prev
+                        else NotificationManager.INTERRUPTION_FILTER_ALL
+                        nm.setInterruptionFilter(restore)
+                        prefs.previousDndFilter = -1
+                        Log.i(TAG, "Auto DND restored to $restore")
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Auto DND restore failed", e)
+                    }
+                }
+            }
             PrayerScheduler.ACTION_AZKAR -> {
                 val kind = intent.getStringExtra(PrayerScheduler.EXTRA_AZKAR_KIND) ?: return
                 Log.i(TAG, "azkar reminder: $kind")
@@ -55,11 +94,11 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 }
             }
             PrayerScheduler.ACTION_PRAYER -> {
+                val prayerKey = intent.getStringExtra(PrayerScheduler.EXTRA_PRAYER_KEY) ?: ""
                 val prayerName = intent.getStringExtra(PrayerScheduler.EXTRA_PRAYER_NAME) ?: return
-                Log.i(TAG, "prayer alarm fired: $prayerName")
-                // تشغيل الأذان دائماً عبر AdhanService لضمان عمله سواء التطبيق مفتوح أو مغلق
-                AdhanService.start(context.applicationContext, prayerName, isTest = false)
-                // تحديث الويدجت وإعادة جدولة باقي الصلوات (بما فيها صلاة الغد)
+                Log.i(TAG, "prayer alarm fired: $prayerName ($prayerKey)")
+                AdhanService.start(context.applicationContext, prayerName, isTest = false, prayerKey = prayerKey)
+                PrayerScheduler.schedulePrayerDnd(context.applicationContext)
                 PrayerWidgetProvider.updateAll(context)
                 PrayerScheduler.scheduleAllAsync(context.applicationContext)
             }

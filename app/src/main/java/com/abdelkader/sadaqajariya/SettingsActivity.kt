@@ -3,13 +3,14 @@ package com.abdelkader.sadaqajariya
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationManager
-import android.net.Uri
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.View
 import android.widget.AdapterView
@@ -64,6 +65,17 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var adhanVoiceSpinner: Spinner
     private lateinit var switchAzkarMorning: Switch
     private lateinit var switchAzkarEvening: Switch
+    private lateinit var switchPeriodicAzkar: Switch
+    private lateinit var switchFajrCustom: Switch
+    private lateinit var periodicIntervalSpinner: Spinner
+    private lateinit var switchQuietHours: Switch
+    private lateinit var btnQuietStart: Button
+    private lateinit var btnQuietEnd: Button
+    private lateinit var switchAutoDnd: Switch
+    private lateinit var dndStatus: TextView
+    private lateinit var btnDndPerm: Button
+    private lateinit var batteryStatus: TextView
+    private lateinit var btnBatteryOpt: Button
     private lateinit var btnAzkarMorningTime: Button
     private lateinit var btnAzkarEveningTime: Button
 
@@ -93,6 +105,17 @@ class SettingsActivity : ComponentActivity() {
         adhanVoiceSpinner = findViewById(R.id.adhan_voice_spinner)
         switchAzkarMorning = findViewById(R.id.switch_azkar_morning)
         switchAzkarEvening = findViewById(R.id.switch_azkar_evening)
+        switchPeriodicAzkar = findViewById(R.id.switch_periodic_azkar)
+        switchFajrCustom = findViewById(R.id.switch_fajr_custom)
+        periodicIntervalSpinner = findViewById(R.id.periodic_interval_spinner)
+        switchQuietHours = findViewById(R.id.switch_quiet_hours)
+        btnQuietStart = findViewById(R.id.btn_quiet_start)
+        btnQuietEnd = findViewById(R.id.btn_quiet_end)
+        switchAutoDnd = findViewById(R.id.switch_auto_dnd)
+        dndStatus = findViewById(R.id.dnd_status)
+        btnDndPerm = findViewById(R.id.btn_dnd_perm)
+        batteryStatus = findViewById(R.id.battery_status)
+        btnBatteryOpt = findViewById(R.id.btn_battery_opt)
         btnAzkarMorningTime = findViewById(R.id.btn_azkar_morning_time)
         btnAzkarEveningTime = findViewById(R.id.btn_azkar_evening_time)
 
@@ -134,6 +157,21 @@ class SettingsActivity : ComponentActivity() {
 
         switchAzkarMorning.isChecked = prefs.azkarMorningEnabled
         switchAzkarEvening.isChecked = prefs.azkarEveningEnabled
+        switchPeriodicAzkar.isChecked = prefs.periodicAzkarEnabled
+        switchFajrCustom.isChecked = prefs.fajrCustomAdhanEnabled
+        switchQuietHours.isChecked = prefs.quietHoursEnabled
+        switchAutoDnd.isChecked = prefs.autoDndEnabled
+
+        periodicIntervalSpinner.adapter = ArrayAdapter(
+            this,
+            R.layout.spinner_item,
+            PERIODIC_INTERVAL_LABELS
+        )
+        (periodicIntervalSpinner.adapter as ArrayAdapter<*>).setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        periodicIntervalSpinner.setSelection(
+            PERIODIC_INTERVAL_VALUES.indexOf(prefs.periodicAzkarIntervalMinutes).coerceAtLeast(0)
+        )
+        refreshQuietTimeButtons()
         refreshAzkarTimeButtons()
 
         // --- المستمعين ---
@@ -187,6 +225,57 @@ class SettingsActivity : ComponentActivity() {
             if (initializing) return@setOnCheckedChangeListener
             prefs.azkarEveningEnabled = checked
             applyAndReschedule()
+        }
+        switchPeriodicAzkar.setOnCheckedChangeListener { _, checked ->
+            if (initializing) return@setOnCheckedChangeListener
+            prefs.periodicAzkarEnabled = checked
+            applyAndReschedule()
+        }
+        switchFajrCustom.setOnCheckedChangeListener { _, checked ->
+            if (initializing) return@setOnCheckedChangeListener
+            prefs.fajrCustomAdhanEnabled = checked
+            Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
+        }
+        periodicIntervalSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, pos: Int, id: Long) {
+                if (initializing) return
+                prefs.periodicAzkarIntervalMinutes = PERIODIC_INTERVAL_VALUES[pos]
+                applyAndReschedule()
+            }
+            override fun onNothingSelected(parent: AdapterView<*>) {}
+        }
+        switchQuietHours.setOnCheckedChangeListener { _, checked ->
+            if (initializing) return@setOnCheckedChangeListener
+            prefs.quietHoursEnabled = checked
+            Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
+        }
+        btnQuietStart.setOnClickListener { pickQuietTime(isStart = true) }
+        btnQuietEnd.setOnClickListener { pickQuietTime(isStart = false) }
+        switchAutoDnd.setOnCheckedChangeListener { _, checked ->
+            if (initializing) return@setOnCheckedChangeListener
+            prefs.autoDndEnabled = checked
+            Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
+            if (checked) {
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                if (!nm.isNotificationPolicyAccessGranted) {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                }
+            }
+        }
+        btnDndPerm.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+        }
+        btnBatteryOpt.setOnClickListener {
+            try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:$packageName")
+                    )
+                )
+            } catch (e: Exception) {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }
         }
 
         btnAzkarMorningTime.setOnClickListener {
@@ -243,12 +332,14 @@ class SettingsActivity : ComponentActivity() {
 
         initializing = false
         refreshStatuses()
+        refreshExtraPermissions()
         refreshNextPrayer()
     }
 
     override fun onResume() {
         super.onResume()
         refreshStatuses()
+        refreshExtraPermissions()
         refreshNextPrayer()
     }
 
@@ -288,6 +379,33 @@ class SettingsActivity : ComponentActivity() {
             prefs.setPrayerEnabled(prayerKey, checked)
             applyAndReschedule()
         }
+    }
+
+    private fun refreshQuietTimeButtons() {
+        btnQuietStart.text = getString(
+            R.string.quiet_start_fmt,
+            PrayerScheduler.formatMinutes12h(prefs.quietStartMinutes)
+        )
+        btnQuietEnd.text = getString(
+            R.string.quiet_end_fmt,
+            PrayerScheduler.formatMinutes12h(prefs.quietEndMinutes)
+        )
+    }
+
+    private fun pickQuietTime(isStart: Boolean) {
+        val current = if (isStart) prefs.quietStartMinutes else prefs.quietEndMinutes
+        TimePickerDialog(
+            this,
+            { _, hour, minute ->
+                if (isStart) prefs.quietStartMinutes = hour * 60 + minute
+                else prefs.quietEndMinutes = hour * 60 + minute
+                refreshQuietTimeButtons()
+                Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
+            },
+            current / 60,
+            current % 60,
+            false
+        ).show()
     }
 
     private fun refreshAzkarTimeButtons() {
@@ -391,6 +509,26 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    private fun refreshExtraPermissions() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (nm.isNotificationPolicyAccessGranted) {
+            dndStatus.setText(R.string.dnd_granted)
+            btnDndPerm.visibility = View.GONE
+        } else {
+            dndStatus.setText(R.string.dnd_missing)
+            btnDndPerm.visibility = View.VISIBLE
+        }
+
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (pm.isIgnoringBatteryOptimizations(packageName)) {
+            batteryStatus.setText(R.string.battery_granted)
+            btnBatteryOpt.visibility = View.GONE
+        } else {
+            batteryStatus.setText(R.string.battery_missing)
+            btnBatteryOpt.visibility = View.VISIBLE
+        }
+    }
+
     /** الصلاة الجاية من آخر مواقيت اتجلبت (اليوم أو بكرة). */
     private fun refreshNextPrayer() {
         val json = prefs.lastTimingsJson
@@ -441,6 +579,13 @@ class SettingsActivity : ComponentActivity() {
             "قبل الأذان بـ 5 دقائق",
             "قبل الأذان بـ 10 دقائق",
             "قبل الأذان بـ 15 دقيقة"
+        )
+        private val PERIODIC_INTERVAL_VALUES = listOf(5, 15, 30, 60)
+        private val PERIODIC_INTERVAL_LABELS = listOf(
+            "كل 5 دقائق",
+            "كل 15 دقيقة",
+            "كل 30 دقيقة",
+            "كل 60 دقيقة"
         )
         private val ADHAN_VOICE_IDS = listOf("rifaat", "makkah", "madinah")
         private val ADHAN_VOICE_LABELS = listOf(
