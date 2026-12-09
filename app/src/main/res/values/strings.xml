@@ -84,4 +84,7 @@
     <string name="battery_granted">مستثنى ✓ — المنبّهات والأذان يعملان بدون قيود البطارية.</string>
     <string name="battery_missing">غير مستثنى — يُنصح بالاستثناء لضمان رنين الأذان في موعده تماماً.</string>
     <string name="battery_button">استثناء التطبيق من تحسين البطارية</string>
+    <string name="update_dialog_title">نسخة جديدة متاحة</string>
+    <string name="update_dialog_msg">في نسخة جديدة من التطبيق (%1$s) فيها تحسينات وإصلاحات. التحديث بيحافظ على إعداداتك زي ما هي.</string>
+    <string name="update_download">حمّل التحديث</string>
 </resources>

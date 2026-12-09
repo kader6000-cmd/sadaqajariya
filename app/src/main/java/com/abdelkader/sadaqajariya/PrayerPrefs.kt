@@ -114,6 +114,16 @@ class PrayerPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_EXACT_PROMPTED, false)
         set(value) = prefs.edit().putBoolean(KEY_EXACT_PROMPTED, value).apply()
 
+    /** آخر فحص ناجح عن تحديث (epoch ms) — الفحص مرة كل ٢٤ ساعة كحد أقصى. */
+    var lastUpdateCheckAt: Long
+        get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply()
+
+    /** أحدث نسخة أُخطر بها المستخدم؛ لا نكرر التنبيه لنفس النسخة. */
+    var notifiedUpdateVersion: String?
+        get() = prefs.getString(KEY_NOTIFIED_UPDATE_VERSION, null)
+        set(value) = prefs.edit().putString(KEY_NOTIFIED_UPDATE_VERSION, value).apply()
+
     companion object {
         private const val KEY_MASTER = "adhan_master_enabled"
         private const val KEY_CITY_INDEX = "city_index"
@@ -136,5 +146,7 @@ class PrayerPrefs(context: Context) {
         private const val KEY_AZKAR_MORNING_MINUTES = "azkar_morning_minutes"
         private const val KEY_AZKAR_EVENING_MINUTES = "azkar_evening_minutes"
         private const val KEY_LAST_TIMINGS_CITY = "last_timings_city_index"
+        private const val KEY_LAST_UPDATE_CHECK = "last_update_check_at"
+        private const val KEY_NOTIFIED_UPDATE_VERSION = "notified_update_version"
     }
 }

@@ -89,6 +89,9 @@ class MainActivity : ComponentActivity() {
 
         // جدولة منبّهات الصلاة (بتجلب مواقيت اليوم + بكرة من Aladhan).
         PrayerScheduler.scheduleAllAsync(this)
+
+        // فحص هادئ عن نسخة أحدث (مرة كل ٢٤ ساعة، فشله صامت).
+        UpdateChecker.checkAsync(this)
     }
 
     /**
