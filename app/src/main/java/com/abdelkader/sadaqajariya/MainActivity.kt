@@ -86,6 +86,8 @@ class MainActivity : ComponentActivity() {
 
         requestNotificationPermissionIfNeeded()
         promptExactAlarmIfNeeded()
+        promptFullscreenIfNeeded()
+        LocationHelper.maybeRefreshOpportunistic(this)
 
         // جدولة منبّهات الصلاة (بتجلب مواقيت اليوم + بكرة من Aladhan).
         PrayerScheduler.scheduleAllAsync(this)
@@ -288,6 +290,55 @@ class MainActivity : ComponentActivity() {
                 }
                 .setNegativeButton(R.string.later, null)
                 .show()
+        }
+    }
+
+    /**
+     * Android 14+ بيمنع إذن الشاشة الكاملة افتراضياً لمعظم التطبيقات،
+     * فشاشة الأذان ما بتظهرش فوق القفل. ننبّه مرة واحدة لكل نسخة.
+     */
+    private fun promptFullscreenIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        try {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE)
+                as android.app.NotificationManager
+            if (nm.canUseFullScreenIntent()) return
+            val prefs = PrayerPrefs(this)
+            val versionCode = try {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0).versionCode
+            } catch (e: Exception) {
+                0
+            }
+            if (prefs.fullscreenPromptedVersionCode >= versionCode) return
+            prefs.fullscreenPromptedVersionCode = versionCode
+            AlertDialog.Builder(this)
+                .setTitle(R.string.fullscreen_dialog_title)
+                .setMessage(R.string.fullscreen_dialog_msg)
+                .setPositiveButton(R.string.grant_now) { _, _ ->
+                    try {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                Uri.parse("package:$packageName")
+                            )
+                        )
+                    } catch (e: Exception) {
+                        try {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:$packageName")
+                                )
+                            )
+                        } catch (ignored: Exception) {
+                        }
+                    }
+                }
+                .setNegativeButton(R.string.later, null)
+                .show()
+        } catch (e: Exception) {
+            // التنبيه اختياري — ما نعطّلش فتح التطبيق عشانه.
         }
     }
 

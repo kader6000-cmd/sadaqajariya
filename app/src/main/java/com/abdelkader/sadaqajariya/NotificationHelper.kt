@@ -15,7 +15,10 @@ import androidx.core.app.NotificationManagerCompat
  */
 object NotificationHelper {
 
-    const val CHANNEL_ID = "adhan_channel"
+    // v2: قناة جديدة بأهمية عالية — لو المستخدم/النظام خفّض أهمية القناة
+    // القديمة، ده كان بيمنع ظهور الشاشة الكاملة فوق القفل.
+    const val CHANNEL_ID = "adhan_channel_v2"
+    private const val OLD_CHANNEL_ID = "adhan_channel"
     const val REMINDER_CHANNEL_ID = "reminder_channel"
     const val PERIODIC_AZKAR_CHANNEL_ID = "periodic_azkar_channel"
     const val PERIODIC_AZKAR_NOTIFICATION_ID = 1300
@@ -32,9 +35,11 @@ object NotificationHelper {
             setSound(null, null) // الصوت من الخدمة، مش من الإشعار
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 400, 200, 400)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(channel)
+        try { manager.deleteNotificationChannel(OLD_CHANNEL_ID) } catch (ignored: Exception) {}
         val reminder = NotificationChannel(
             REMINDER_CHANNEL_ID,
             context.getString(R.string.reminder_channel_name),

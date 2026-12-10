@@ -52,6 +52,9 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var switchMaghrib: Switch
     private lateinit var switchIsha: Switch
     private lateinit var citySpinner: Spinner
+    private lateinit var autoLocationStatus: TextView
+    private lateinit var btnAutoLocation: Button
+    private var citySpinnerFirstCallback = true
     private lateinit var exactAlarmStatus: TextView
     private lateinit var btnExactAlarm: Button
     private lateinit var notifStatus: TextView
@@ -92,6 +95,8 @@ class SettingsActivity : ComponentActivity() {
         switchMaghrib = findViewById(R.id.switch_maghrib)
         switchIsha = findViewById(R.id.switch_isha)
         citySpinner = findViewById(R.id.city_spinner)
+        autoLocationStatus = findViewById(R.id.auto_location_status)
+        btnAutoLocation = findViewById(R.id.btn_auto_location)
         exactAlarmStatus = findViewById(R.id.exact_alarm_status)
         btnExactAlarm = findViewById(R.id.btn_exact_alarm)
         notifStatus = findViewById(R.id.notif_status)
@@ -189,7 +194,15 @@ class SettingsActivity : ComponentActivity() {
         citySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>, view: View?, pos: Int, id: Long) {
                 if (initializing) return
+                // أول نداء تلقائي من الـ Spinner بعد فتح الشاشة مش اختيار من المستخدم،
+                // ومش لازم يلغي وضع GPS.
+                if (citySpinnerFirstCallback) {
+                    citySpinnerFirstCallback = false
+                    if (pos == prefs.cityIndex) return
+                }
                 prefs.cityIndex = pos
+                prefs.locationMode = PrayerPrefs.MODE_MANUAL
+                refreshAutoLocationStatus()
                 applyAndReschedule()
             }
 
@@ -301,6 +314,21 @@ class SettingsActivity : ComponentActivity() {
             }
         }
 
+        btnAutoLocation.setOnClickListener {
+            if (LocationHelper.hasPermission(this)) {
+                detectAutoLocation()
+            } else {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ),
+                    REQUEST_AUTO_LOCATION
+                )
+            }
+        }
+
         btnLocation.setOnClickListener {
             ActivityCompat.requestPermissions(
                 this,
@@ -313,14 +341,7 @@ class SettingsActivity : ComponentActivity() {
         }
 
         btnFullscreen.setOnClickListener {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                startActivity(
-                    Intent(
-                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                        Uri.parse("package:$packageName")
-                    )
-                )
-            }
+            openFullscreenPermissionSettings()
         }
 
         findViewById<Button>(R.id.btn_test_adhan).setOnClickListener {
@@ -331,6 +352,7 @@ class SettingsActivity : ComponentActivity() {
         }
 
         initializing = false
+        refreshAutoLocationStatus()
         refreshStatuses()
         refreshExtraPermissions()
         refreshNextPrayer()
@@ -338,6 +360,7 @@ class SettingsActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        refreshAutoLocationStatus()
         refreshStatuses()
         refreshExtraPermissions()
         refreshNextPrayer()
@@ -351,6 +374,65 @@ class SettingsActivity : ComponentActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_NOTIFICATIONS || requestCode == REQUEST_LOCATION) {
             refreshStatuses()
+        }
+        if (requestCode == REQUEST_AUTO_LOCATION) {
+            refreshStatuses()
+            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+                detectAutoLocation()
+            } else {
+                Toast.makeText(this, R.string.auto_location_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun detectAutoLocation() {
+        btnAutoLocation.isEnabled = false
+        autoLocationStatus.setText(R.string.auto_location_detecting)
+        LocationHelper.detectAndSave(this) { cityName ->
+            btnAutoLocation.isEnabled = true
+            if (cityName != null) {
+                Toast.makeText(
+                    this, getString(R.string.auto_location_success, cityName), Toast.LENGTH_LONG
+                ).show()
+            } else {
+                Toast.makeText(this, R.string.auto_location_failed, Toast.LENGTH_LONG).show()
+            }
+            refreshAutoLocationStatus()
+            refreshNextPrayer()
+        }
+    }
+
+    private fun refreshAutoLocationStatus() {
+        if (!::autoLocationStatus.isInitialized) return
+        autoLocationStatus.text = if (prefs.isAutoLocation) {
+            getString(R.string.auto_location_status_auto, prefs.effectiveLocationName)
+        } else {
+            getString(R.string.auto_location_status_manual, prefs.city.name)
+        }
+    }
+
+    private fun openFullscreenPermissionSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                        Uri.parse("package:$packageName")
+                    )
+                )
+                return
+            } catch (e: Exception) {
+                // بعض الشركات بتغيّر الشاشة — نرجع لصفحة التطبيق في الإعدادات.
+            }
+        }
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName")
+                )
+            )
+        } catch (ignored: Exception) {
         }
     }
 
@@ -573,6 +655,7 @@ class SettingsActivity : ComponentActivity() {
     companion object {
         private const val REQUEST_NOTIFICATIONS = 2
         private const val REQUEST_LOCATION = 3
+        private const val REQUEST_AUTO_LOCATION = 4
         private val PRE_ADHAN_VALUES = listOf(0, 5, 10, 15)
         private val PRE_ADHAN_LABELS = listOf(
             "بدون تنبيه قبلي",

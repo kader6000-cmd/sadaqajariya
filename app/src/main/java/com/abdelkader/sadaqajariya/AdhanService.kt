@@ -100,8 +100,33 @@ class AdhanService : Service() {
                 }
                 acquireWakeLock()
                 playAdhan(prayerKey, isTest)
+                maybeLaunchFullScreen(prayerName, isTest)
                 return START_NOT_STICKY
             }
+        }
+    }
+
+    /**
+     * حزام أمان إضافي فوق Full-Screen Intent: لو الشاشة مقفولة أو مطفية
+     * نفتح شاشة الأذان مباشرة. لو الهاتف مفتوح والمستخدم بيستخدمه،
+     * الإشعار العادي يكفي ومش هنقاطعه بشاشة كاملة.
+     */
+    private fun maybeLaunchFullScreen(prayerName: String, isTest: Boolean) {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            val km = getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+            val screenOff = !pm.isInteractive
+            val locked = km.isKeyguardLocked
+            Log.i(TAG, "maybeLaunchFullScreen screenOff=$screenOff locked=$locked")
+            if (!screenOff && !locked) return
+            val intent = Intent(this, AdhanAlarmActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(AdhanAlarmActivity.EXTRA_PRAYER_NAME, prayerName)
+                putExtra(AdhanAlarmActivity.EXTRA_IS_TEST, isTest)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.w(TAG, "direct full-screen launch failed (notification path still active)", e)
         }
     }
 

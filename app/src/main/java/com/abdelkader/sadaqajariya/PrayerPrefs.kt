@@ -23,6 +23,47 @@ class PrayerPrefs(context: Context) {
     val city: City
         get() = Cities.ALL.getOrElse(cityIndex) { Cities.ALL[Cities.DEFAULT_INDEX] }
 
+    /** وضع تحديد المدينة: "manual" (اختيار من القائمة) أو "auto" (GPS). الافتراضي manual عشان ما نغيّرش مواقيت حد من غير ما يطلب. */
+    var locationMode: String
+        get() = prefs.getString(KEY_LOCATION_MODE, MODE_MANUAL) ?: MODE_MANUAL
+        set(value) = prefs.edit().putString(KEY_LOCATION_MODE, value).apply()
+
+    val isAutoLocation: Boolean get() = locationMode == MODE_AUTO && hasGpsLocation
+
+    var gpsLat: Double
+        get() = java.lang.Double.longBitsToDouble(prefs.getLong(KEY_GPS_LAT, 0L))
+        set(value) = prefs.edit().putLong(KEY_GPS_LAT, java.lang.Double.doubleToRawLongBits(value)).apply()
+
+    var gpsLng: Double
+        get() = java.lang.Double.longBitsToDouble(prefs.getLong(KEY_GPS_LNG, 0L))
+        set(value) = prefs.edit().putLong(KEY_GPS_LNG, java.lang.Double.doubleToRawLongBits(value)).apply()
+
+    var gpsCityName: String?
+        get() = prefs.getString(KEY_GPS_CITY_NAME, null)
+        set(value) = prefs.edit().putString(KEY_GPS_CITY_NAME, value).apply()
+
+    var gpsUpdatedAt: Long
+        get() = prefs.getLong(KEY_GPS_UPDATED_AT, 0L)
+        set(value) = prefs.edit().putLong(KEY_GPS_UPDATED_AT, value).apply()
+
+    val hasGpsLocation: Boolean
+        get() = prefs.contains(KEY_GPS_LAT) && prefs.contains(KEY_GPS_LNG) &&
+            gpsLat in -90.0..90.0 && gpsLng in -180.0..180.0 && (gpsLat != 0.0 || gpsLng != 0.0)
+
+    /** الإحداثيات الفعلية للمواقيت: GPS في الوضع التلقائي، وإلا المدينة المختارة. */
+    val effectiveLat: Double get() = if (isAutoLocation) gpsLat else city.lat
+    val effectiveLng: Double get() = if (isAutoLocation) gpsLng else city.lng
+    val effectiveLocationName: String
+        get() = if (isAutoLocation) (gpsCityName?.takeIf { it.isNotBlank() } ?: "موقعي الحالي") else city.name
+
+    /** مفتاح يميّز الموقع الحالي؛ الكاش لا يُستخدم إلا لو طابقه. */
+    val locationKey: String
+        get() = if (isAutoLocation) {
+            "gps:" + String.format(java.util.Locale.US, "%.3f,%.3f", gpsLat, gpsLng)
+        } else {
+            "city:$cityIndex"
+        }
+
     fun isPrayerEnabled(prayerKey: String): Boolean =
         prefs.getBoolean(KEY_PRAYER_PREFIX + prayerKey, true)
 
@@ -119,12 +160,31 @@ class PrayerPrefs(context: Context) {
         get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply()
 
+    /** مفتاح موقع آخر مواقيت محفوظة (gps:lat,lng أو city:index). */
+    var lastTimingsLocationKey: String?
+        get() = prefs.getString(KEY_LAST_TIMINGS_LOCATION, null)
+        set(value) = prefs.edit().putString(KEY_LAST_TIMINGS_LOCATION, value).apply()
+
+    /** آخر versionCode ظهر فيه تنبيه إذن الشاشة الكاملة — مرة واحدة لكل نسخة. */
+    var fullscreenPromptedVersionCode: Int
+        get() = prefs.getInt(KEY_FULLSCREEN_PROMPTED_VC, 0)
+        set(value) = prefs.edit().putInt(KEY_FULLSCREEN_PROMPTED_VC, value).apply()
+
     /** أحدث نسخة أُخطر بها المستخدم؛ لا نكرر التنبيه لنفس النسخة. */
     var notifiedUpdateVersion: String?
         get() = prefs.getString(KEY_NOTIFIED_UPDATE_VERSION, null)
         set(value) = prefs.edit().putString(KEY_NOTIFIED_UPDATE_VERSION, value).apply()
 
     companion object {
+        const val MODE_MANUAL = "manual"
+        const val MODE_AUTO = "auto"
+        private const val KEY_LOCATION_MODE = "location_mode"
+        private const val KEY_GPS_LAT = "gps_lat_bits"
+        private const val KEY_GPS_LNG = "gps_lng_bits"
+        private const val KEY_GPS_CITY_NAME = "gps_city_name"
+        private const val KEY_GPS_UPDATED_AT = "gps_updated_at"
+        private const val KEY_LAST_TIMINGS_LOCATION = "last_timings_location_key"
+        private const val KEY_FULLSCREEN_PROMPTED_VC = "fullscreen_prompted_vc"
         private const val KEY_MASTER = "adhan_master_enabled"
         private const val KEY_CITY_INDEX = "city_index"
         private const val KEY_PRAYER_PREFIX = "prayer_enabled_"

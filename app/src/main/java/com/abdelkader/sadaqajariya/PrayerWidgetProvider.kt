@@ -58,7 +58,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             val timings = PrayerScheduler.timingsForDate(context, today)
             val next = PrayerScheduler.nextPrayer(context, today)
 
-            views.setTextViewText(R.id.widget_city, prefs.city.name)
+            views.setTextViewText(R.id.widget_city, prefs.effectiveLocationName)
 
             if (next != null) {
                 val tomorrow = if (next.isTomorrow) " (غداً)" else ""

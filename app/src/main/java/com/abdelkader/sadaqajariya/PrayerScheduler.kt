@@ -63,7 +63,9 @@ object PrayerScheduler {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         cancelAll(context)
 
-        val city = prefs.city
+        val effLat = prefs.effectiveLat
+        val effLng = prefs.effectiveLng
+        val effName = prefs.effectiveLocationName
         val cached = cachedTimingsByDate(prefs)
         val timingsByDate = mutableMapOf<String, Map<String, String>>()
         val today = Calendar.getInstance()
@@ -85,7 +87,7 @@ object PrayerScheduler {
         for (dayOffset in 0..1) {
             val cal = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, dayOffset) }
             val key = dateKey(cal.time)
-            val fetched = fetchTimings(city.lat, city.lng, cal.time)
+            val fetched = fetchTimings(effLat, effLng, cal.time)
             if (fetched != null) fetchedAny = true
             val realTimings = fetched ?: cached[key]
             val timings = realTimings ?: if (cached.isEmpty()) fallbackTimings else null
@@ -124,7 +126,10 @@ object PrayerScheduler {
             prefs.lastTimingsJson = JSONObject(
                 timingsByDate.mapValues { JSONObject(it.value) }
             ).toString()
-            if (fetchedAny) prefs.lastTimingsCityIndex = prefs.cityIndex
+            if (fetchedAny) {
+                prefs.lastTimingsCityIndex = prefs.cityIndex
+                prefs.lastTimingsLocationKey = prefs.locationKey
+            }
         }
 
         if (prefs.azkarMorningEnabled) {
@@ -140,7 +145,7 @@ object PrayerScheduler {
         scheduleDailyReschedule(context, alarmManager)
         PrayerWidgetProvider.updateAll(context)
         scheduleWidgetRefresh(context)
-        Log.i(TAG, "scheduleAll done, anyScheduled=$anyScheduled, master=${prefs.masterEnabled}, city=${city.name}")
+        Log.i(TAG, "scheduleAll done, anyScheduled=$anyScheduled, master=${prefs.masterEnabled}, location=$effName (${prefs.locationKey})")
     }
 
     fun cancelAll(context: Context) {
@@ -417,9 +422,17 @@ object PrayerScheduler {
         }
     }
 
-    /** آخر مواقيت محفوظة، فقط لو تخص المدينة المختارة حالياً. */
+    /** آخر مواقيت محفوظة، فقط لو تخص الموقع الحالي (GPS أو المدينة المختارة). */
     fun cachedTimingsByDate(prefs: PrayerPrefs): Map<String, Map<String, String>> {
-        if (prefs.lastTimingsCityIndex != prefs.cityIndex) return emptyMap()
+        val savedKey = prefs.lastTimingsLocationKey
+        if (savedKey != null) {
+            if (savedKey != prefs.locationKey) return emptyMap()
+        } else {
+            // كاش قديم قبل v1.4.0: كان مرتبطاً برقم المدينة فقط،
+            // ولا يصلح أبداً لوضع GPS.
+            if (prefs.isAutoLocation) return emptyMap()
+            if (prefs.lastTimingsCityIndex != prefs.cityIndex) return emptyMap()
+        }
         val json = prefs.lastTimingsJson ?: return emptyMap()
         return try {
             val root = JSONObject(json)
