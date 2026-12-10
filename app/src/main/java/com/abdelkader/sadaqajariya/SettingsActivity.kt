@@ -3,6 +3,7 @@ package com.abdelkader.sadaqajariya
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationManager
+import android.app.AlertDialog
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
@@ -54,6 +55,7 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var citySpinner: Spinner
     private lateinit var autoLocationStatus: TextView
     private lateinit var btnAutoLocation: Button
+    private var pendingAutoLocation = false
     private var citySpinnerFirstCallback = true
     private lateinit var exactAlarmStatus: TextView
     private lateinit var btnExactAlarm: Button
@@ -360,6 +362,14 @@ class SettingsActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (pendingAutoLocation) {
+            pendingAutoLocation = false
+            if (LocationHelper.isLocationServicesEnabled(this) &&
+                LocationHelper.hasPermission(this)
+            ) {
+                detectAutoLocation()
+            }
+        }
         refreshAutoLocationStatus()
         refreshStatuses()
         refreshExtraPermissions()
@@ -385,7 +395,31 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    private fun showLocationOffDialog() {
+        pendingAutoLocation = true
+        AlertDialog.Builder(this)
+            .setTitle(R.string.location_off_title)
+            .setMessage(R.string.location_off_message)
+            .setPositiveButton(R.string.location_off_open_settings) { _, _ ->
+                try {
+                    startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                } catch (e: Exception) {
+                    pendingAutoLocation = false
+                    Toast.makeText(this, R.string.auto_location_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton(R.string.location_off_cancel) { _, _ ->
+                pendingAutoLocation = false
+            }
+            .setOnCancelListener { pendingAutoLocation = false }
+            .show()
+    }
+
     private fun detectAutoLocation() {
+        if (!LocationHelper.isLocationServicesEnabled(this)) {
+            showLocationOffDialog()
+            return
+        }
         btnAutoLocation.isEnabled = false
         autoLocationStatus.setText(R.string.auto_location_detecting)
         LocationHelper.detectAndSave(this) { cityName ->
@@ -394,6 +428,8 @@ class SettingsActivity : ComponentActivity() {
                 Toast.makeText(
                     this, getString(R.string.auto_location_success, cityName), Toast.LENGTH_LONG
                 ).show()
+            } else if (!LocationHelper.isLocationServicesEnabled(this)) {
+                showLocationOffDialog()
             } else {
                 Toast.makeText(this, R.string.auto_location_failed, Toast.LENGTH_LONG).show()
             }

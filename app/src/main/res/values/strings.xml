@@ -94,6 +94,10 @@
     <string name="auto_location_detecting">جاري تحديد موقعك…</string>
     <string name="auto_location_success">تمام ✓ المواقيت بقت حسب موقعك: %1$s</string>
     <string name="auto_location_failed">تعذّر تحديد الموقع — اتأكد إن الـ GPS شغال وحاول تاني.</string>
+    <string name="location_off_title">الموقع مقفول</string>
+    <string name="location_off_message">مواقيت الأذان حسب موقعك محتاجة موقع الهاتف يكون مفتوح. افتح الموقع من الإعدادات وارجع، وهنحدد مدينتك تلقائيًا.</string>
+    <string name="location_off_open_settings">فتح إعدادات الموقع</string>
+    <string name="location_off_cancel">إلغاء</string>
     <string name="fullscreen_dialog_title">شاشة الأذان الكاملة محتاجة إذن</string>
     <string name="fullscreen_dialog_msg">عشان شاشة الأذان تظهر كاملة فوق شاشة القفل وقت الصلاة، لازم تسمح للتطبيق بـ«الإشعارات بملء الشاشة» من إعدادات النظام. من غير الإذن ده الأذان هيرن بالإشعار العادي بس.</string>
 </resources>

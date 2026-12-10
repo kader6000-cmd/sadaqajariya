@@ -27,6 +27,22 @@ object LocationHelper {
     private const val REFRESH_AFTER_MS = 6 * 60 * 60 * 1000L
     private const val MOVE_THRESHOLD_METERS = 5_000f
 
+    /** هل خدمات الموقع في الهاتف مفتوحة أصلاً؟ */
+    fun isLocationServicesEnabled(context: Context): Boolean {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+            ?: return false
+        return try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                lm.isLocationEnabled
+            } else {
+                lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                    lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     fun hasPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
