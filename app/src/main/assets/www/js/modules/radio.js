@@ -320,15 +320,49 @@ window.RadioModule = (() => {
     document.getElementById('reciters-list').style.display = 'block';
   }
 
+  // --- الاستماع بدون إنترنت: حفظ السور في Cache Storage ---
+  const OFFLINE_CACHE = 'sj-audio-offline-v1';
+  async function offlineUrl(rec, surahNum) {
+    try {
+      if (!window.caches) return null;
+      const cache = await caches.open(OFFLINE_CACHE);
+      const res = await cache.match(surahUrl(rec, surahNum));
+      if (!res) return null;
+      const blob = await res.blob();
+      return URL.createObjectURL(blob);
+    } catch (e) { return null; }
+  }
+  async function isSurahOffline(surahNum, reciterId) {
+    try {
+      if (!window.caches) return false;
+      const rec = reciterById(reciterId || mushafReciterId);
+      const cache = await caches.open(OFFLINE_CACHE);
+      return !!(await cache.match(surahUrl(rec, surahNum)));
+    } catch (e) { return false; }
+  }
+  async function toggleOfflineSurah(surahNum, reciterId) {
+    const rec = reciterById(reciterId || mushafReciterId);
+    const url = surahUrl(rec, surahNum);
+    const cache = await caches.open(OFFLINE_CACHE);
+    if (await cache.match(url)) { await cache.delete(url); return 'removed'; }
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('download failed');
+    await cache.put(url, res);
+    return 'saved';
+  }
+
   function playSurah(surahNum, reciterId) {
     const rec = reciterById(reciterId || mushafReciterId);
     const s = window.SURAHS.find(x => x.number === surahNum) || window.SURAHS[0];
-    playStream(
-      surahStreamId(rec.id, s.number),
-      surahUrl(rec, s.number),
-      `سورة ${s.name}`,
-      `الشيخ ${rec.name}`
-    );
+    const id = surahStreamId(rec.id, s.number);
+    // لو السورة محفوظة على الجهاز نشغّلها من الذاكرة حتى بدون إنترنت.
+    if (!(currentId === id && (status === 'playing' || status === 'paused'))) {
+      offlineUrl(rec, s.number).then(local => {
+        playStream(id, local || surahUrl(rec, s.number), `سورة ${s.name}`, `الشيخ ${rec.name}`);
+      });
+      return;
+    }
+    playStream(id, surahUrl(rec, s.number), `سورة ${s.name}`, `الشيخ ${rec.name}`);
   }
 
   function playSurahWithDefaultReciter(surahNum) {
@@ -390,6 +424,8 @@ window.RadioModule = (() => {
     switchAudioTab,
     playSurahWithDefaultReciter,
     playSurah,
+    isSurahOffline,
+    toggleOfflineSurah,
     stopSurahAudio,
     mushafReciters,
     reciterById,

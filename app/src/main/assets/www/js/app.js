@@ -18,11 +18,46 @@ window.App = (() => {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     const target = document.getElementById(`view-${viewId}`);
     if (target) target.classList.add('active');
+    if (viewId === 'stories') renderStories();
 
     document.querySelectorAll('.nav-item').forEach(b => {
       b.classList.toggle('active', b.dataset.view === viewId);
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openLocationSettings() {
+    navigate('prayer');
+    setTimeout(() => {
+      const el = document.getElementById('city-select');
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); }
+    }, 150);
+  }
+
+  // قصص الأنبياء
+  function renderStories() {
+    const list = document.getElementById('stories-list');
+    if (!list || !window.PROPHET_STORIES) return;
+    list.innerHTML = window.PROPHET_STORIES.map((s, i) => `
+      <div class="card" style="margin-bottom:10px;cursor:pointer;" onclick="App.openStory(${i})">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-weight:700;">${s.name}</div><span>‹</span>
+        </div>
+        <div class="card-sub">${s.ref}</div>
+      </div>`).join('');
+  }
+  function openStory(i) {
+    const s = window.PROPHET_STORIES[i];
+    document.getElementById('story-detail-name').textContent = s.name;
+    document.getElementById('story-detail-ref').textContent = 'مواضع القصة: ' + s.ref;
+    document.getElementById('story-detail-text').textContent = s.text;
+    document.getElementById('stories-list').style.display = 'none';
+    document.getElementById('story-detail').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function closeStory() {
+    document.getElementById('story-detail').style.display = 'none';
+    document.getElementById('stories-list').style.display = 'block';
   }
 
   function openQibla() {
@@ -368,7 +403,7 @@ window.App = (() => {
     }
   }
 
-  return { init, navigate, openQibla, editDedication, renderDedication, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, openAsma, nextAsma, closeAsma, toggleTheme, swipeDirection };
+  return { init, navigate, openQibla, editDedication, renderDedication, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, openAsma, nextAsma, closeAsma, openLocationSettings, openStory, closeStory, toggleTheme, swipeDirection };
 })();
 
 document.addEventListener('DOMContentLoaded', () => window.App.init());

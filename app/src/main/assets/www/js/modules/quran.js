@@ -1,5 +1,5 @@
 window.QuranModule = (() => {
-  let currentMode = 'hafs'; // 'hafs' | 'tajweed'
+  let currentMode = 'hafs'; // 'hafs' | 'tajweed' | 'warsh'
   let currentSurahNum = 67; // Start with Al-Mulk (like screenshot) or Fatihah
   let currentTafsirEdition = 'ar.muyassar';
   let loadedAyahs = [];
@@ -268,6 +268,15 @@ window.QuranModule = (() => {
     currentMode = mode;
     document.getElementById('mode-hafs').classList.toggle('active', mode === 'hafs');
     document.getElementById('mode-tajweed').classList.toggle('active', mode === 'tajweed');
+    document.getElementById('mode-warsh').classList.toggle('active', mode === 'warsh');
+    if (mode === 'warsh' && !window.QURAN_TEXT_WARSH) {
+      await new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = './js/data/quran_text_warsh.js';
+        s.onload = resolve; s.onerror = resolve;
+        document.head.appendChild(s);
+      });
+    }
     document.getElementById('tajweed-legend').style.display = mode === 'tajweed' ? 'flex' : 'none';
     await loadSurahContent();
   }
@@ -283,7 +292,7 @@ window.QuranModule = (() => {
     return s.replace(/\[[a-zA-Z](?::\d+)?\[/g, '').replace(/\]/g, '');
   }
   function normalizeArabic(s) {
-    return s.replace(/\u0671/g, 'ا').replace(/[\u064B-\u0652\u0640\u0670]/g, '');
+    return s.replace(/\u0671/g, 'ا').replace(/[\u064B-\u0652\u0640\u0670\u06D6-\u06ED]/g, '');
   }
   // Remove the bismillah prepended to ayah 1 of every surah except 1 and 9.
   // Works for both hafs (plain text) and tajweed (bracket markup) by checking
@@ -301,7 +310,7 @@ window.QuranModule = (() => {
     bismillahEl.style.display = (currentSurahNum === 1 || currentSurahNum === 9) ? 'none' : 'block';
 
     // 1) Ayahs from the LOCAL bundled text first — no network needed, works offline.
-    const localData = currentMode === 'tajweed' ? window.QURAN_TEXT_TAJWEED : window.QURAN_TEXT_HAFS;
+    const localData = currentMode === 'tajweed' ? window.QURAN_TEXT_TAJWEED : (currentMode === 'warsh' ? window.QURAN_TEXT_WARSH : window.QURAN_TEXT_HAFS);
     const localAyahs = localData && localData[currentSurahNum];
     let usedFallback = false;
     if (localAyahs && localAyahs.length) {
@@ -402,6 +411,7 @@ window.QuranModule = (() => {
     } else {
       updateSurahAudioUI();
     }
+    refreshDownloadBtn();
   }
 
   function isCurrentSurahStream() {
@@ -458,6 +468,29 @@ window.QuranModule = (() => {
   }
 
   // مشاركة/نسخ الآية المحددة (جديد في v2.2) — نص الآية فقط، دون تعديل.
+  async function toggleSurahDownload() {
+    const btn = document.getElementById('surah-download-btn');
+    if (!window.RadioModule || !RadioModule.toggleOfflineSurah) return;
+    btn.disabled = true;
+    btn.textContent = 'جاري التنزيل...';
+    try {
+      const state = await RadioModule.toggleOfflineSurah(currentSurahNum, window.RadioModule.getMushafReciterId());
+      btn.textContent = state === 'saved' ? '✓ محفوظة بدون إنترنت — اضغط للحذف' : '⬇ تنزيل السورة للاستماع بدون إنترنت';
+    } catch (e) {
+      btn.textContent = 'تعذر التنزيل — تحقق من الإنترنت وحاول مرة أخرى';
+    }
+    btn.disabled = false;
+  }
+
+  async function refreshDownloadBtn() {
+    const btn = document.getElementById('surah-download-btn');
+    if (!btn || !window.RadioModule || !RadioModule.isSurahOffline) return;
+    try {
+      const saved = await RadioModule.isSurahOffline(currentSurahNum, window.RadioModule.getMushafReciterId());
+      btn.textContent = saved ? '✓ محفوظة بدون إنترنت — اضغط للحذف' : '⬇ تنزيل السورة للاستماع بدون إنترنت';
+    } catch (e) {}
+  }
+
   function shareAyah() {
     const ayah = loadedAyahs[selectedIdx];
     if (!ayah) return;
@@ -519,5 +552,5 @@ window.QuranModule = (() => {
     }
   }
 
-  return { init, openSurah, adjustFontSize, continueLastRead, toggleBookmark, removeBookmark, searchAyahs, openPage, closeReader, setMode, changeTafsirEdition, selectAyah, switchCatalogTab, playCurrentSurah, toggleSurahAudio, stopSurahAudio, setReciter, updateSurahAudioUI, shareAyah, reloadReadPages };
+  return { init, openSurah, adjustFontSize, continueLastRead, toggleBookmark, removeBookmark, searchAyahs, openPage, closeReader, setMode, changeTafsirEdition, selectAyah, switchCatalogTab, playCurrentSurah, toggleSurahAudio, stopSurahAudio, toggleSurahDownload, setReciter, updateSurahAudioUI, shareAyah, reloadReadPages };
 })();
