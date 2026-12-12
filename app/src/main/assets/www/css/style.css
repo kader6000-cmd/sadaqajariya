@@ -1953,3 +1953,145 @@ body.native-app #view-home { margin-top: -40px; }
 .surah-play-btn { width: 100%; padding: 10px 16px; font-size: 1rem; }
 .surah-audio-bar > div { order: 1; }
 .surah-audio-bar .surah-play-btn { order: 2; }
+
+
+/* =========================================================
+   v3.4.0 — لمسة جمالية: ذهب متوهّج، زخرفة ناعمة، حركة هادئة
+   طبقة إضافية فقط فوق التصميم الحالي — لا تغيّر أي محتوى أو وظيفة.
+   ========================================================= */
+:root {
+  --gold-glow: rgba(198, 147, 53, 0.34);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::selection { background: rgba(198, 147, 53, 0.30); }
+
+/* اسم التطبيق بتدرّج ذهبي */
+.app-name-title {
+  font-weight: 700;
+  background: linear-gradient(90deg, var(--gold-dark) 0%, var(--gold-main) 50%, var(--gold-dark) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+html.dark .app-name-title {
+  background-image: linear-gradient(90deg, #F6DF9F 0%, #D9A94F 50%, #F6DF9F 100%);
+}
+
+/* بطاقات الأقسام: خط ذهبي علوي + هالة ضوء ناعمة + أيقونة متدرجة */
+.feature-grid .feature-card {
+  isolation: isolate;
+  transition: transform 0.2s var(--ease-out-soft), box-shadow 0.25s var(--ease-out-soft), border-color 0.25s ease;
+}
+.feature-grid .feature-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 2px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, transparent, var(--gold-main), transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.feature-grid .feature-card::after {
+  content: "";
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  bottom: -70px;
+  inset-inline-start: -50px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--gold-glow), transparent 70%);
+  opacity: 0.28;
+  pointer-events: none;
+  z-index: -1;
+}
+.feature-grid .feature-card .feature-icon {
+  background: linear-gradient(145deg, rgba(243, 223, 177, 0.75), rgba(198, 147, 53, 0.16));
+  border-color: rgba(198, 147, 53, 0.34);
+  box-shadow: 0 4px 12px rgba(198, 147, 53, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+html.dark .feature-grid .feature-card .feature-icon {
+  background: linear-gradient(145deg, rgba(217, 169, 79, 0.26), rgba(217, 169, 79, 0.06));
+  color: #F6DF9F;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(246, 223, 159, 0.12);
+}
+html.dark .feature-grid .feature-card::after { opacity: 0.18; }
+@media (hover: hover) {
+  .feature-grid .feature-card:hover {
+    box-shadow: 0 10px 26px rgba(138, 95, 22, 0.16);
+    border-color: rgba(198, 147, 53, 0.45);
+  }
+}
+
+/* بطاقة الصلاة: توهّج هلالي وإبراز الصلاة القادمة */
+.hero-prayer-card::before {
+  content: "";
+  position: absolute;
+  width: 230px;
+  height: 230px;
+  top: -100px;
+  inset-inline-end: -80px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(246, 223, 159, 0.26), transparent 68%);
+  pointer-events: none;
+}
+.hero-prayer-card::after {
+  content: "";
+  position: absolute;
+  width: 70px;
+  height: 70px;
+  bottom: -18px;
+  inset-inline-start: -16px;
+  border-radius: 50%;
+  box-shadow: inset 16px -7px 0 0 rgba(246, 223, 159, 0.08);
+  pointer-events: none;
+}
+.hero-cd-val { text-shadow: 0 0 14px rgba(246, 223, 159, 0.45); }
+.hp-item.active {
+  box-shadow: 0 0 0 1px rgba(246, 223, 159, 0.45), 0 0 18px rgba(217, 169, 79, 0.32);
+}
+.hero-btn-gold {
+  background: linear-gradient(180deg, #E6BE6A 0%, #D9A94F 100%);
+  transition: transform 0.18s var(--ease-out-soft), box-shadow 0.2s ease;
+}
+
+/* شريط التنقل السفلي: زجاجي + توهّج للتبويب الحالي */
+.bottom-nav {
+  background: rgba(255, 253, 248, 0.90);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+html.dark .bottom-nav { background: rgba(20, 27, 52, 0.90); }
+.nav-item { transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease; }
+.nav-item.active {
+  box-shadow: inset 0 0 0 1px rgba(198, 147, 53, 0.28), 0 4px 12px rgba(198, 147, 53, 0.16);
+}
+.nav-center-btn {
+  background: linear-gradient(160deg, #E6BE6A 0%, #C69335 100%);
+  box-shadow: 0 8px 20px rgba(198, 147, 53, 0.45), 0 0 0 4px rgba(198, 147, 53, 0.12);
+}
+
+/* دخول متدرّج لبطاقات الشاشة الرئيسية (يحترم تقليل الحركة) */
+@keyframes sjRise {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #view-home.active .hero-prayer-card,
+  #view-home.active .feature-grid .feature-card {
+    animation: sjRise 0.55s var(--ease-out-soft) backwards;
+  }
+  #view-home.active .feature-grid .feature-card:nth-child(1) { animation-delay: 0.04s; }
+  #view-home.active .feature-grid .feature-card:nth-child(2) { animation-delay: 0.08s; }
+  #view-home.active .feature-grid .feature-card:nth-child(3) { animation-delay: 0.12s; }
+  #view-home.active .feature-grid .feature-card:nth-child(4) { animation-delay: 0.16s; }
+  #view-home.active .feature-grid .feature-card:nth-child(5) { animation-delay: 0.20s; }
+  #view-home.active .feature-grid .feature-card:nth-child(6) { animation-delay: 0.24s; }
+  #view-home.active .feature-grid .feature-card:nth-child(n+7) { animation-delay: 0.28s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
