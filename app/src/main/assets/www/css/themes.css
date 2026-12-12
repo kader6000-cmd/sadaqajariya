@@ -6,13 +6,13 @@
   --bg-parchment-2: #F3E6CE;
   --surface: #FFFDF8;
   --surface-soft: #F8F0DF;
-  --border-gold: rgba(196, 154, 72, 0.24);
+  --border-gold: rgba(138, 95, 22, 0.18);
   --gold-main: #C69335;
-  --gold-dark: #9B6E1F;
+  --gold-dark: #8A5F16;
   --gold-light: #F3DFB1;
   --text-primary: #2D1F14;
-  --text-secondary: #74604E;
-  --text-muted: #9E8A75;
+  --text-secondary: #66523F;
+  --text-muted: #7D6A55;
 
   /* Night theme (Tasbih & Sleep Azkar) */
   --night-top: #121830;
@@ -32,28 +32,28 @@
   --tj-ghunnah: #2E8B57;
   --tj-hamza: #7A828E;
 
-  --radius-xl: 24px;
-  --radius-lg: 18px;
-  --radius-md: 14px;
-  --shadow-soft: 0 8px 24px rgba(82, 57, 24, 0.07);
-  --shadow-nav: 0 12px 32px rgba(45, 31, 20, 0.14);
+  --radius-xl: 16px;
+  --radius-lg: 14px;
+  --radius-md: 12px;
+  --shadow-soft: 0 1px 2px rgba(45, 31, 20, 0.05);
+  --shadow-nav: 0 8px 24px rgba(45, 31, 20, 0.10);
 }
 
 /* Pastel Feature Cards (Home) */
 .card-mint {
-  background: linear-gradient(155deg, #E2F0DB 0%, #F4F9F0 100%);
-  border: 1px solid rgba(132, 178, 118, 0.25);
+  background: var(--surface);
+  border: 1px solid var(--border-gold);
 }
 .card-rose {
-  background: linear-gradient(155deg, #F8E5DF 0%, #FDF5F2 100%);
-  border: 1px solid rgba(214, 152, 134, 0.25);
+  background: var(--surface);
+  border: 1px solid var(--border-gold);
 }
 .card-honey {
-  background: linear-gradient(155deg, #FBF0D4 0%, #FFF9EC 100%);
-  border: 1px solid rgba(206, 165, 86, 0.3);
+  background: var(--surface);
+  border: 1px solid var(--border-gold);
 }
 .card-night {
-  background: linear-gradient(155deg, #161E38 0%, #2B3963 100%);
+  background: #1B274C;
   color: #FFFDF8;
   border: 1px solid rgba(243, 223, 177, 0.18);
 }
@@ -75,7 +75,7 @@ html.dark {
   --bg-parchment-2: #0D1327;
   --surface: #1B2440;
   --surface-soft: #232E52;
-  --border-gold: rgba(214, 178, 94, 0.28);
+  --border-gold: rgba(214, 178, 94, 0.20);
   --gold-main: #D9A94F;
   --gold-dark: #EBCB85;
   --gold-light: #6E5A22;
@@ -91,30 +91,30 @@ html.dark {
   --tj-ghunnah: #7CCB92;
   --tj-hamza: #B9C2CE;
 
-  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --shadow-nav: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-nav: 0 8px 24px rgba(0, 0, 0, 0.38);
 }
 
 /* Pastel Feature Cards — dark variants */
 html.dark .card-mint {
-  background: linear-gradient(155deg, #1D2B22 0%, #16211B 100%);
-  border-color: rgba(132, 178, 118, 0.3);
+  background: var(--surface);
+  border-color: var(--border-gold);
 }
 html.dark .card-rose {
-  background: linear-gradient(155deg, #2E2226 0%, #241A1E 100%);
-  border-color: rgba(214, 152, 134, 0.3);
+  background: var(--surface);
+  border-color: var(--border-gold);
 }
 html.dark .card-honey {
-  background: linear-gradient(155deg, #2E2716 0%, #241D10 100%);
-  border-color: rgba(206, 165, 86, 0.35);
+  background: var(--surface);
+  border-color: var(--border-gold);
 }
 html.dark .card-night {
-  background: linear-gradient(155deg, #0D1327 0%, #1B2440 100%);
+  background: #131A33;
 }
 
 /* Duas peach modal — dark warm variant in night mode */
 html.dark .story-modal.theme-peach {
-  background: linear-gradient(180deg, #1B2440 0%, #232E52 65%, #2A3558 100%);
+  background: #1B2440;
   color: #F5EDDD;
 }
 html.dark .story-modal.theme-peach .story-seg.done {

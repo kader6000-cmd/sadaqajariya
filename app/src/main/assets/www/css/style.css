@@ -1920,3 +1920,11 @@ html.dark .tafsir-select option {
   font-size: 1.25rem; line-height: 1;
 }
 .surah-play-label { font-size: 1.0625rem; font-weight: 800; white-space: nowrap; }
+
+/* v3.0.9 — توحيد ألوان كروت الأقسام الرئيسية */
+.feature-grid .feature-card {
+  background: var(--surface);
+  border: 1px solid var(--border-gold);
+  color: var(--text-primary);
+}
+.feature-grid .feature-card .card-sub { color: var(--text-secondary); }
