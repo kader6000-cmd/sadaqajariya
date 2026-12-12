@@ -154,13 +154,18 @@
             <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5a6 6 0 1 1-9 9"/></svg></div>
             <div class="card-sub">احسب زكاتك حسب نصاب الذهب عيار 21</div>
           </div>
-        </div>
-          <div class="feature-card card-honey" onclick="App.navigate('books')">
+<div class="feature-card card-honey" onclick="App.navigate('books')">
             <div class="feature-card-head"><span>الكتب الإسلامية</span><span>‹</span></div>
             <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16M9 4v16"/><path d="m13 5 4-1 4 15-4 1z"/></svg></div>
             <div class="card-sub">مكتبة أشهر الكتب الإسلامية — اقرأ داخل التطبيق</div>
           </div>
-
+<div class="feature-card card-royal" onclick="App.navigate('stories')">
+            <div class="feature-card-head"><span>قصص الأنبياء</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>
+            <div class="card-sub">قصص 25 نبياً من القرآن الكريم مع مواضعها في المصحف</div>
+          </div>
+        </div>
+          
         <!-- تذكير أذكار الصباح/المساء (جديد في v2.2) — يظهر بعد الفجر/العصر، مرة واحدة يومياً -->
         <div id="azkar-reminder" class="card card-honey" style="display:none;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -172,12 +177,7 @@
             <button class="btn-outline" onclick="PrayerModule.dismissAzkarReminder()">لاحقاً</button>
           </div>
         </div>
-          <div class="feature-card card-royal" onclick="App.navigate('stories')">
-            <div class="feature-card-head"><span>قصص الأنبياء</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>
-            <div class="card-sub">قصص 25 نبياً من القرآن الكريم مع مواضعها في المصحف</div>
-          </div>
-
+          
         <!-- بطاقة الورد اليومي -->
         <div class="streak-card">
           <div class="streak-top">
@@ -226,7 +226,7 @@
           <div style="color:var(--gold-dark);font-weight:600;font-size:0.95rem;margin-top:8px;">صدقة جارية ابتغاء مرضاة الله</div>
           <div style="font-size:0.86rem;line-height:1.8;color:var(--text-secondary);margin-top:6px;">القرآن الكريم والأذكار ومواقيت الصلاة والأحاديث والكتب الإسلامية في تطبيق واحد — نسأل الله أن يتقبله صدقة جارية نافعة.</div>
           <div style="font-size:0.86rem;line-height:1.8;color:var(--text-secondary);margin-top:6px;">💬 اكتبوا اقتراحاتكم أو أي مشاكل تقابلكم، وهنصلحها في أسرع وقت إن شاء الله</div>
-          <div style="font-size:0.875rem;color:var(--text-secondary);margin-top:8px;">الإصدار 3.5.0</div>
+          <div style="font-size:0.875rem;color:var(--text-secondary);margin-top:8px;">الإصدار 3.5.1</div>
           <button class="btn-primary" style="display:block;width:100%;text-align:center;margin-top:12px;" onclick="App.shareApp()">شارك التطبيق مع من تحب</button>
           <div id="share-status" style="font-size:0.875rem;color:var(--gold-dark);font-weight:500;text-align:center;margin-top:8px;min-height:1.2em;"></div>
         </div>
@@ -798,7 +798,7 @@
   <!-- تذييل التطبيق -->
   <footer style="text-align:center;padding:22px 16px calc(118px + env(safe-area-inset-bottom, 0px));color:var(--text-secondary);font-size:0.875rem;line-height:1.9;">
     <div>صدقة جارية — نسأل الله أن يجعله صدقة جارية نافعة للجميع</div>
-    <div style="font-weight:500;color:var(--gold-dark);">الإصدار 3.5.0</div>
+    <div style="font-weight:500;color:var(--gold-dark);">الإصدار 3.5.1</div>
   </footer>
 
   <div id="share-toast" class="share-toast" role="status" aria-live="polite"></div>
