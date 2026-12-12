@@ -12,7 +12,12 @@ window.App = (() => {
   let swipeStart = null;
   let suppressClickUntil = 0;
 
-  function navigate(viewId) {
+  let currentView = 'home';
+  function navigate(viewId, fromHistory) {
+    if (!fromHistory && viewId !== currentView) {
+      try { history.pushState({ view: viewId }, '', '#' + viewId); } catch (e) {}
+    }
+    currentView = viewId;
     // مغادرة المصحف توقف تلاوة السورة؛ الإذاعة المباشرة تستمر عمداً.
     if (viewId !== 'quran' && window.QuranModule) window.QuranModule.stopSurahAudio();
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -25,6 +30,15 @@ window.App = (() => {
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+
+  // زر الرجوع في الهاتف: يرجع للصفحة السابقة بدل الخروج من التطبيق
+  window.addEventListener('popstate', (e) => {
+    const modal = document.querySelector('.story-modal.open');
+    if (modal) { modal.classList.remove('open'); return; }
+    const view = (e.state && e.state.view) || 'home';
+    navigate(view, true);
+  });
+  try { history.replaceState({ view: 'home' }, '', '#home'); } catch (e) {}
 
   function openLocationSettings() {
     navigate('prayer');
