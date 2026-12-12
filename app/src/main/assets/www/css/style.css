@@ -1943,3 +1943,6 @@ html.dark .tafsir-select option {
 .hero-prayers-strip { margin-bottom: 10px; }
 .hp-item { padding: 5px 4px; }
 .hero-btn-gold, .hero-btn-glass { padding: 9px 10px; }
+
+/* v3.1.1 — العنوان قصاد ترس الإعدادات في التطبيق */
+body.native-app #view-home { margin-top: -40px; }
