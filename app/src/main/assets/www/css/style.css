@@ -1928,3 +1928,18 @@ html.dark .tafsir-select option {
   color: var(--text-primary);
 }
 .feature-grid .feature-card .card-sub { color: var(--text-secondary); }
+
+
+/* v3.1.0 — ضغط أعلى الصفحة الرئيسية حتى يظهر كارت الصلاة */
+.view-container { padding-top: calc(6px + var(--safe-top)); }
+.app-name-title { font-size: 1.375rem; }
+.home-header { margin-bottom: 10px; }
+.khatma-card { padding: 12px 14px; margin-bottom: 12px; }
+.khatma-card .progress-track { margin: 8px 0 4px !important; }
+.hero-prayer-card { padding: 12px 14px; margin-bottom: 12px; }
+.hero-top { margin-bottom: 10px; }
+.hero-badge { margin-bottom: 4px; padding: 2px 10px; }
+.hero-next-name { font-size: 1.35rem; }
+.hero-prayers-strip { margin-bottom: 10px; }
+.hp-item { padding: 5px 4px; }
+.hero-btn-gold, .hero-btn-glass { padding: 9px 10px; }

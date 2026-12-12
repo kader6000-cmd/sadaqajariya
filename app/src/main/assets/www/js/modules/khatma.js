@@ -106,7 +106,6 @@ window.KhatmaModule = (() => {
           ? `<div style="font-size:0.9rem;font-weight:800;color:var(--gold-dark);text-align:center;padding:6px 0;">تقبّل الله منك — أتممتَ الختمة! 🌙</div>`
           : `<div style="font-size:0.82rem;color:var(--text-secondary);line-height:1.8;">
               متبقٍّ <strong>${arNum(stats.remaining)} صفحة</strong> · بهدفك الحالي (${arNum(stats.goal)} صفحة/يوم) تنتهي خلال <strong>${arNum(stats.daysLeft)} يوم</strong> تقريباً
-              <br/>📅 التاريخ المتوقع للختم: <strong>${fmtDate(stats.finishDate)}</strong>
             </div>`}
         ${opts.full ? `
           <div style="margin-top:12px;">
