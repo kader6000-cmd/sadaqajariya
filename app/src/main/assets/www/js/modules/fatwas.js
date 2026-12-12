@@ -41,7 +41,7 @@ window.FatwasModule = (() => {
         <div class="fatwa-q">${f.title}</div>
         <div class="fatwa-a">${f.answer}</div>
         <div class="fatwa-summary-note">ملخص من فتاوى دار الإفتاء المصرية — للنص الكامل والتوثيق راجع الموقع الرسمي</div>
-        <a class="fatwa-link" href="https://www.dar-alifta.org/ar/fatawa" target="_blank" rel="noopener">الموقع الرسمي لدار الإفتاء ↗</a>
+        <a class="fatwa-link" href="${f.url || 'https://www.dar-alifta.org/ar/fatawa'}" target="_blank" rel="noopener">الموقع الرسمي لدار الإفتاء ↗</a>
         <span class="fatwa-tag">🏛️ ${f.source} · ${f.category}</span>
       </div>
     `).join('');

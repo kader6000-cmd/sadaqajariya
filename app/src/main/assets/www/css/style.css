@@ -1904,3 +1904,19 @@ html.dark .tafsir-select option {
 .last-read-card {
   border: 1.5px solid var(--border-gold);
 }
+
+/* v3.0.3 — اسم التطبيق أعلى الرئيسية وزر تشغيل القرآن الكبير */
+.app-name-title { font-size: 1.5rem; font-weight: 800; line-height: 1.25; color: var(--text-primary); }
+.surah-play-btn {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--gold-main); color: #1F1608;
+  border: none; border-radius: 999px;
+  padding: 10px 18px 10px 14px; cursor: pointer; flex-shrink: 0;
+  font-family: inherit; box-shadow: var(--shadow-soft);
+}
+.surah-play-icon {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(31,22,8,.14); display: grid; place-items: center;
+  font-size: 1.25rem; line-height: 1;
+}
+.surah-play-label { font-size: 1.0625rem; font-weight: 800; white-space: nowrap; }

@@ -428,7 +428,7 @@ window.QuranModule = (() => {
     if (!btn || !statusEl || !window.RadioModule) return;
     const rec = window.RadioModule.reciterById(window.RadioModule.getMushafReciterId());
     if (!isCurrentSurahStream()) {
-      btn.textContent = '▶';
+      btn.innerHTML = '<span class="surah-play-icon">▶</span><span class="surah-play-label">تشغيل القرآن</span>';
       btn.setAttribute('aria-label', 'تشغيل السورة');
       statusEl.classList.remove('error');
       statusEl.textContent = `اضغط تشغيل لسماع السورة كاملة بصوت الشيخ ${rec.name}`;
@@ -436,21 +436,21 @@ window.QuranModule = (() => {
     }
     const state = window.RadioModule.getState();
     if (state.status === 'playing') {
-      btn.textContent = '⏸';
+      btn.innerHTML = '<span class="surah-play-icon">⏸</span><span class="surah-play-label">إيقاف مؤقت</span>';
       btn.setAttribute('aria-label', 'إيقاف مؤقت');
       statusEl.classList.remove('error');
-      statusEl.textContent = `يعمل الآن — الشيخ ${rec.name} · اضغط للإيقاف المؤقت`;
+      statusEl.textContent = `يعمل الآن — الشيخ ${rec.name} · تشغيل مستمر للسورة التالية تلقائياً`;
     } else if (state.status === 'loading') {
-      btn.textContent = '…';
+      btn.innerHTML = '<span class="surah-play-icon">…</span><span class="surah-play-label">جاري الاتصال</span>';
       statusEl.classList.remove('error');
       statusEl.textContent = 'جاري الاتصال بالتلاوة…';
     } else if (state.status === 'error') {
-      btn.textContent = '↻';
+      btn.innerHTML = '<span class="surah-play-icon">↻</span><span class="surah-play-label">إعادة المحاولة</span>';
       btn.setAttribute('aria-label', 'إعادة محاولة تشغيل السورة');
       statusEl.classList.add('error');
       statusEl.textContent = state.statusMessage || 'تعذّر تشغيل التلاوة — تحقق من الاتصال واضغط لإعادة المحاولة';
     } else {
-      btn.textContent = '▶';
+      btn.innerHTML = '<span class="surah-play-icon">▶</span><span class="surah-play-label">تشغيل القرآن</span>';
       btn.setAttribute('aria-label', 'استئناف السورة');
       statusEl.classList.remove('error');
       statusEl.textContent = `متوقف مؤقتاً — الشيخ ${rec.name} · اضغط للاستئناف`;
@@ -503,6 +503,16 @@ window.QuranModule = (() => {
     if (ayahSearch) ayahSearch.addEventListener('input', (e) => searchAyahs(e.target.value));
     renderReciterPicker();
     window.addEventListener('sj-audio-state', updateSurahAudioUI);
+    // التشغيل المستمر: عند انتقال التلاوة للسورة التالية يتبعها المصحف
+    // دون إيقاف الصوت (openSurah يوقف الصوت عند تغيير السورة، لذا نحدّث
+    // currentSurahNum أولاً ليعرف أن الانتقال من التلاوة نفسها).
+    window.addEventListener('sj-surah-advanced', (e) => {
+      const num = e.detail && e.detail.surahNum;
+      const reader = document.getElementById('quran-reader-view');
+      if (!num || !reader || reader.style.display === 'none') return;
+      currentSurahNum = num;
+      openSurah(num);
+    });
     const searchInput = document.getElementById('surah-search');
     if (searchInput) {
       searchInput.addEventListener('input', (e) => renderSurahList(e.target.value));

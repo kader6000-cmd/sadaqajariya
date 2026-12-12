@@ -364,6 +364,17 @@ window.RadioModule = (() => {
     });
     audio.addEventListener('ended', () => {
       clearLoadingTimer();
+      // تشغيل مستمر: بعد انتهاء السورة تنتقل التلاوة للسورة التالية تلقائياً
+      // (وبعد الناس ترجع للفاتحة) دون توقف.
+      const m = currentId && currentId.match(/^rec_(.+)_(\d{3})$/);
+      if (m) {
+        const next = (parseInt(m[2], 10) % 114) + 1;
+        playSurah(next, m[1]);
+        try {
+          window.dispatchEvent(new CustomEvent('sj-surah-advanced', { detail: { surahNum: next } }));
+        } catch (e) {}
+        return;
+      }
       if (currentId) setStatus('paused');
     });
   }

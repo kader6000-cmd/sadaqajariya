@@ -104,6 +104,14 @@ window.PrayerModule = (() => {
 
   function renderHomeDates() {
     const hijriEl = document.getElementById('home-hijri-date');
+    const gregEl = document.getElementById('home-gregorian-date');
+    try {
+      if (gregEl) {
+        gregEl.textContent = new Intl.DateTimeFormat('ar-EG', {
+          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        }).format(new Date()) + ' م';
+      }
+    } catch (e) {}
     const ramadanEl = document.getElementById('home-ramadan-countdown');
     try {
       if (hijriEl) {
@@ -115,7 +123,7 @@ window.PrayerModule = (() => {
         const c = ramadanCountdown(new Date());
         ramadanEl.textContent = c.inRamadan
           ? `🌙 رمضان مبارك ${c.hijriYear} هـ — تقبل الله منا ومنكم`
-          : `🌙 باقي ${c.days} يوم على رمضان ${c.hijriYear} هـ (حساب فلكي تقريبي — الهلال يحسم البداية)`;
+          : `🌙 باقي ${c.days} يوم على رمضان ${c.hijriYear} هـ`;
       }
     } catch (e) {
       if (ramadanEl) ramadanEl.textContent = '';

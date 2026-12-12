@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sadaqa-jariya-v14';
+const CACHE_NAME = 'sadaqa-jariya-v22';
 const ASSETS = [
   './',
   './index.html',
