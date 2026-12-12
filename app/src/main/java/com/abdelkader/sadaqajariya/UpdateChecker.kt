@@ -11,7 +11,7 @@ import java.net.URL
 /**
  * تنبيه هادئ عند وجود نسخة أحدث على GitHub Releases.
  *
- * - فحص واحد كل ٢٤ ساعة كحد أقصى، في الخلفية، وفشله صامت تماماً
+ * - فحص عند كل فتح للتطبيق، في الخلفية، وفشله صامت تماماً
  *   (أوفلاين/حدّ المعدّل/أي خطأ = لا واجهة ولا رسائل).
  * - لا تحديث إجباري ولا تحميل تلقائي: الحوار يعرض فتح رابط الـ APK
  *   في المتصفح أو التأجيل، ولا يتكرر لنفس النسخة مرة أخرى.
@@ -23,7 +23,7 @@ object UpdateChecker {
         "https://api.github.com/repos/kader6000-cmd/sadaqajariya/releases/latest"
     private const val APK_URL =
         "https://github.com/kader6000-cmd/sadaqajariya/releases/latest/download/sadaqa-jariya.apk"
-    private const val CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
+    private const val CHECK_INTERVAL_MS = 0L // فحص عند كل فتح للتطبيق
 
     fun checkAsync(activity: Activity) {
         val prefs = PrayerPrefs(activity)
@@ -38,7 +38,6 @@ object UpdateChecker {
 
             val current = currentVersionName(activity) ?: return@Thread
             if (!isNewer(latest, current)) return@Thread
-            if (prefs.notifiedUpdateVersion == latest) return@Thread
 
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
