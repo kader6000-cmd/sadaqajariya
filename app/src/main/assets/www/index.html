@@ -221,7 +221,7 @@
           <div style="color:var(--gold-dark);font-weight:600;font-size:0.95rem;margin-top:8px;">صدقة جارية ابتغاء مرضاة الله</div>
           <div style="font-size:0.86rem;line-height:1.8;color:var(--text-secondary);margin-top:6px;">القرآن الكريم والأذكار ومواقيت الصلاة والأحاديث والكتب الإسلامية في تطبيق واحد — نسأل الله أن يتقبله صدقة جارية نافعة.</div>
           <div style="font-size:0.86rem;line-height:1.8;color:var(--text-secondary);margin-top:6px;">💬 اكتبوا اقتراحاتكم أو أي مشاكل تقابلكم، وهنصلحها في أسرع وقت إن شاء الله</div>
-          <div style="font-size:0.875rem;color:var(--text-secondary);margin-top:8px;">الإصدار 3.2.0</div>
+          <div style="font-size:0.875rem;color:var(--text-secondary);margin-top:8px;">الإصدار 3.3.0</div>
           <button class="btn-primary" style="display:block;width:100%;text-align:center;margin-top:12px;" onclick="App.shareApp()">شارك التطبيق مع من تحب</button>
           <div id="share-status" style="font-size:0.875rem;color:var(--gold-dark);font-weight:500;text-align:center;margin-top:8px;min-height:1.2em;"></div>
         </div>
@@ -745,10 +745,33 @@
     </div>
   </div>
 
+
+  <!-- نافذة اسم من أسماء الله الحسنى — كارت كبير مع سحب يمين/يسار -->
+  <div id="asma-modal" class="story-modal theme-night">
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <button class="icon-btn" style="background:rgba(255,255,255,0.18);color:inherit;border:none;" onclick="App.closeAsma()">✕</button>
+        <strong style="font-size:1.05rem;">أسماء الله الحسنى</strong>
+        <span id="asma-modal-counter" style="font-size:0.875rem;opacity:0.85;min-width:52px;text-align:center;"></span>
+      </div>
+      <div class="story-progress"><div id="asma-modal-progress" class="story-seg done" style="flex:none;height:100%;border-radius:99px;"></div></div>
+    </div>
+    <div id="asma-modal-body" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;touch-action:pan-y;">
+      <div id="asma-modal-num" style="font-size:0.95rem;color:#F6DF9F;margin-bottom:10px;"></div>
+      <div id="asma-modal-name" class="quran-font" style="font-size:3.4rem;line-height:1.5;color:#FFFDF8;"></div>
+      <div id="asma-modal-meaning" style="font-size:1.15rem;line-height:1.9;opacity:0.92;max-width:520px;margin-top:14px;"></div>
+      <div style="font-size:0.8rem;opacity:0.6;margin-top:26px;">اسحب يمين أو يسار للتنقل بين الأسماء</div>
+    </div>
+    <div class="story-footer" style="justify-content:space-between;">
+      <button class="btn-outline" style="padding:8px 18px;" onclick="App.nextAsma(-1)">السابق</button>
+      <button class="btn-outline" style="padding:8px 18px;" onclick="App.nextAsma(1)">التالي</button>
+    </div>
+  </div>
+
   <!-- تذييل التطبيق -->
   <footer style="text-align:center;padding:22px 16px calc(118px + env(safe-area-inset-bottom, 0px));color:var(--text-secondary);font-size:0.875rem;line-height:1.9;">
     <div>صدقة جارية — نسأل الله أن يجعله صدقة جارية نافعة للجميع</div>
-    <div style="font-weight:500;color:var(--gold-dark);">الإصدار 3.2.0</div>
+    <div style="font-weight:500;color:var(--gold-dark);">الإصدار 3.3.0</div>
   </footer>
 
   <div id="share-toast" class="share-toast" role="status" aria-live="polite"></div>

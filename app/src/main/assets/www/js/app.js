@@ -271,19 +271,49 @@ window.App = (() => {
     document.getElementById('asma-today-meaning').textContent = todayName.meaning;
 
     const grid = document.getElementById('asma-grid');
-    grid.innerHTML = window.ASMA_ALLAH.map(a => `
-      <div class="asma-card" onclick="App.showAsmaMeaning('${a.name}','${a.meaning}')">
+    grid.innerHTML = window.ASMA_ALLAH.map((a,i) => `
+      <div class="asma-card" onclick="App.openAsma(${i})">
         <span class="asma-num">${a.num}</span>
         <div class="asma-name quran-font">${a.name}</div>
       </div>
     `).join('');
   }
 
-  function showAsmaMeaning(name, meaning) {
-    document.getElementById('asma-today-name').textContent = name;
-    document.getElementById('asma-today-meaning').textContent = meaning;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  let asmaIdx = 0;
+  function renderAsmaModal() {
+    const a = window.ASMA_ALLAH[asmaIdx];
+    document.getElementById('asma-modal-num').textContent = 'الاسم ' + a.num + ' من 99';
+    document.getElementById('asma-modal-name').textContent = a.name;
+    document.getElementById('asma-modal-meaning').textContent = a.meaning;
+    document.getElementById('asma-modal-counter').textContent = (asmaIdx + 1) + '/99';
+    document.getElementById('asma-modal-progress').style.width = ((asmaIdx + 1) / 99 * 100) + '%';
   }
+  function openAsma(i) {
+    asmaIdx = i;
+    renderAsmaModal();
+    document.getElementById('asma-modal').classList.add('open');
+  }
+  function nextAsma(dir) {
+    asmaIdx = (asmaIdx + dir + window.ASMA_ALLAH.length) % window.ASMA_ALLAH.length;
+    renderAsmaModal();
+  }
+  function closeAsma() {
+    document.getElementById('asma-modal').classList.remove('open');
+  }
+  // سحب يمين/يسار داخل كارت الاسم
+  document.addEventListener('DOMContentLoaded', () => {
+    const body = document.getElementById('asma-modal-body');
+    if (!body) return;
+    let startX = null;
+    body.addEventListener('touchstart', e => { startX = e.changedTouches[0].clientX; }, { passive: true });
+    body.addEventListener('touchend', e => {
+      if (startX === null) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      startX = null;
+      if (Math.abs(dx) < 45) return;
+      nextAsma(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  });
 
   // Night mode (v2.1) — persisted, defaults to system preference
   function applyTheme(theme) {
@@ -338,7 +368,7 @@ window.App = (() => {
     }
   }
 
-  return { init, navigate, openQibla, editDedication, renderDedication, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, showAsmaMeaning, toggleTheme, swipeDirection };
+  return { init, navigate, openQibla, editDedication, renderDedication, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, openAsma, nextAsma, closeAsma, toggleTheme, swipeDirection };
 })();
 
 document.addEventListener('DOMContentLoaded', () => window.App.init());

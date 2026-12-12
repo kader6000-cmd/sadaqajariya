@@ -1946,3 +1946,10 @@ html.dark .tafsir-select option {
 
 /* v3.1.1 — العنوان قصاد ترس الإعدادات في التطبيق */
 body.native-app #view-home { margin-top: -40px; }
+
+/* v3.3.0 — القارئ في سطر لوحده وزر التشغيل أصغر */
+.surah-audio-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+.surah-audio-bar .reciter-select { width: 100%; }
+.surah-play-btn { width: 100%; padding: 10px 16px; font-size: 1rem; }
+.surah-audio-bar > div { order: 1; }
+.surah-audio-bar .surah-play-btn { order: 2; }
