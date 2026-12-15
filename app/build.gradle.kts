@@ -11,8 +11,8 @@ android {
         applicationId = "com.abdelkader.sadaqajariya"
         minSdk = 26
         targetSdk = 35
-        versionCode = 22
-        versionName = "1.8.3"
+        versionCode = 23
+        versionName = "1.9.0"
     }
 
     // Release signing comes ONLY from environment variables (GitHub Secrets

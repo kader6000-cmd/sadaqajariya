@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sadaqa-jariya-v32';
+const CACHE_NAME = 'sadaqa-jariya-v33';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS = [
   './js/data/surahs.js',
   './js/data/azkar.js',
   './js/data/asma.js',
+  './js/data/asma_positions.js',
   './js/data/fatwas.js',
   './js/data/audio.js',
   './js/data/quran_text_hafs.js',

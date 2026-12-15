@@ -1,6 +1,12 @@
 window.HadithModule = (() => {
   let activeColl = 'all'; // 'all' | 'nawawi' | 'qudsi'
-  const COLL_NAMES = { nawawi: 'الأربعون النووية', qudsi: 'الأحاديث القدسية' };
+  const COLL_NAMES = { nawawi: 'الأربعون النووية', qudsi: 'الأحاديث القدسية',
+    bukhari: 'صحيح البخاري', muslim: 'صحيح مسلم', abudawud: 'سنن أبي داود',
+    tirmidhi: 'جامع الترمذي', nasai: 'سنن النسائي', ibnmajah: 'سنن ابن ماجه', malik: 'موطأ مالك' };
+  const BOOK_EDITIONS = { bukhari: 'ara-bukhari', muslim: 'ara-muslim', abudawud: 'ara-abudawud',
+    tirmidhi: 'ara-tirmidhi', nasai: 'ara-nasai', ibnmajah: 'ara-ibnmajah', malik: 'ara-malik' };
+  const bookCache = {};
+  let bookLimit = 50;
 
   function getData() {
     return window.HADITH_DATA || { nawawi: [], qudsi: [] };
@@ -15,7 +21,31 @@ window.HadithModule = (() => {
   }
 
   function findHadith(coll, n) {
+    if (bookCache[coll]) return bookCache[coll].find(h => h.n === n);
     return allHadiths().find(h => h.coll === coll && h.n === n);
+  }
+
+  async function loadBook(coll) {
+    if (bookCache[coll]) return bookCache[coll];
+    const url = `https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/${BOOK_EDITIONS[coll]}.min.json`;
+    let data = null;
+    try {
+      const cache = await caches.open('sj-hadith-v1');
+      const hit = await cache.match(url);
+      if (hit) data = await hit.json();
+      else {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('fetch failed');
+        await cache.put(url, res.clone());
+        data = await res.json();
+      }
+    } catch (e) {
+      const res = await fetch(url);
+      if (!res.ok) throw e;
+      data = await res.json();
+    }
+    bookCache[coll] = (data.hadiths || []).filter(h => h.text).map(h => ({ n: h.hadithnumber, text: h.text, coll }));
+    return bookCache[coll];
   }
 
   function arNum(n) {
@@ -93,33 +123,49 @@ window.HadithModule = (() => {
     const tabs = [
       { id: 'all', label: `الكل (${arNum(d.nawawi.length + d.qudsi.length)})` },
       { id: 'nawawi', label: `النووية (${arNum(d.nawawi.length)})` },
-      { id: 'qudsi', label: `القدسية (${arNum(d.qudsi.length)})` }
+      { id: 'qudsi', label: `القدسية (${arNum(d.qudsi.length)})` },
+      ...Object.keys(BOOK_EDITIONS).map(id => ({ id, label: COLL_NAMES[id] }))
     ];
     el.innerHTML = tabs.map(t => `
       <button class="cat-chip ${t.id === activeColl ? 'active' : ''}" onclick="HadithModule.setCollection('${t.id}')">${t.label}</button>
     `).join('');
   }
 
-  function setCollection(coll) {
+  async function setCollection(coll) {
     activeColl = coll;
+    bookLimit = 50;
     renderTabs();
+    if (BOOK_EDITIONS[coll] && !bookCache[coll]) {
+      const el = document.getElementById('hadith-list');
+      if (el) el.innerHTML = '<div class="card" style="text-align:center;color:var(--text-secondary);">جاري تحميل الكتاب لأول مرة... بعدها هيشتغل بدون إنترنت.</div>';
+      try { await loadBook(coll); }
+      catch (e) {
+        if (el) el.innerHTML = '<div class="card" style="text-align:center;color:var(--text-secondary);">تعذر تحميل الكتاب — تحقق من الإنترنت وحاول مرة أخرى.</div>';
+        return;
+      }
+      renderTabs();
+    }
     renderList();
   }
+
+  function loadMore() { bookLimit += 50; renderList(); }
 
   function renderList() {
     const el = document.getElementById('hadith-list');
     if (!el) return;
     const q = (document.getElementById('hadith-search')?.value || '').trim();
-    let list = allHadiths();
-    if (activeColl !== 'all') list = list.filter(h => h.coll === activeColl);
+    let list = BOOK_EDITIONS[activeColl] ? (bookCache[activeColl] || []) : allHadiths();
+    if (activeColl !== 'all' && !BOOK_EDITIONS[activeColl]) list = list.filter(h => h.coll === activeColl);
     if (q) list = list.filter(h => h.text.includes(q));
+    const total = list.length;
+    if (BOOK_EDITIONS[activeColl]) list = list.slice(0, bookLimit);
 
     if (!list.length) {
       el.innerHTML = '<div class="card" style="text-align:center;color:var(--text-secondary);">لم يتم العثور على حديث مطابق.</div>';
       return;
     }
 
-    el.innerHTML = list.map(h => `
+    el.innerHTML = (BOOK_EDITIONS[activeColl] ? `<div class="card" style="text-align:center;color:var(--text-secondary);">${COLL_NAMES[activeColl]} — ${arNum(total)} حديثاً${q ? ' مطابقاً للبحث' : ''}</div>` : '') + list.map(h => `
       <div class="card hadith-card" data-open="0" onclick="HadithModule.toggle('${h.coll}', ${h.n}, this)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div style="font-weight:800;font-size:0.9rem;">${COLL_NAMES[h.coll]} · حديث ${arNum(h.n)}</div>
@@ -127,7 +173,8 @@ window.HadithModule = (() => {
         </div>
         <div class="hadith-text">${escapeHtml(firstLine(h.text))}</div>
       </div>
-    `).join('');
+    `).join('') + (BOOK_EDITIONS[activeColl] && total > bookLimit
+      ? `<button class="btn-primary" style="display:block;width:100%;margin:12px 0;" onclick="HadithModule.loadMore()">عرض المزيد (${arNum(total - bookLimit)} متبقٍ)</button>` : '');
   }
 
   function toggle(coll, n, cardEl) {
@@ -163,5 +210,5 @@ window.HadithModule = (() => {
     if (input) input.addEventListener('input', renderList);
   }
 
-  return { init, setCollection, toggle, copyHadith, shareHadithCard };
+  return { init, setCollection, toggle, copyHadith, shareHadithCard, loadMore };
 })();

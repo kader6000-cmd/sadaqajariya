@@ -334,6 +334,17 @@ window.App = (() => {
     document.getElementById('asma-modal-num').textContent = 'الاسم ' + a.num + ' من 99';
     document.getElementById('asma-modal-name').textContent = a.name;
     document.getElementById('asma-modal-meaning').textContent = a.meaning;
+    const refsEl = document.getElementById('asma-modal-refs');
+    const pos = window.ASMA_POSITIONS && window.ASMA_POSITIONS[a.num];
+    if (refsEl) {
+      if (pos && pos.refs.length) {
+        refsEl.innerHTML = '<div style="font-size:0.85rem;opacity:0.85;margin-bottom:8px;">من مواضع وروده في المصحف — اضغط للفتح:</div>' +
+          pos.refs.map(r => {
+            const s = window.SURAHS.find(x => x.number === r.s);
+            return `<button class="btn-outline" style="margin:3px;padding:5px 12px;font-size:0.82rem;" onclick="App.openAsmaRef(${r.s},${r.a})">${s ? s.name : r.s} ${r.a}</button>`;
+          }).join('');
+      } else refsEl.innerHTML = '';
+    }
     document.getElementById('asma-modal-counter').textContent = (asmaIdx + 1) + '/99';
     document.getElementById('asma-modal-progress').style.width = ((asmaIdx + 1) / 99 * 100) + '%';
   }
@@ -345,6 +356,11 @@ window.App = (() => {
   function nextAsma(dir) {
     asmaIdx = (asmaIdx + dir + window.ASMA_ALLAH.length) % window.ASMA_ALLAH.length;
     renderAsmaModal();
+  }
+  function openAsmaRef(surah, ayah) {
+    closeAsma();
+    navigate('quran');
+    if (window.QuranModule) window.QuranModule.openSurah(surah, ayah - 1);
   }
   function closeAsma() {
     document.getElementById('asma-modal').classList.remove('open');
@@ -417,7 +433,7 @@ window.App = (() => {
     }
   }
 
-  return { init, navigate, openQibla, editDedication, renderDedication, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, openAsma, nextAsma, closeAsma, openLocationSettings, openStory, closeStory, toggleTheme, swipeDirection };
+  return { init, navigate, openQibla, editDedication, renderDedication, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, openAsma, nextAsma, closeAsma, openAsmaRef, openLocationSettings, openStory, closeStory, toggleTheme, swipeDirection };
 })();
 
 document.addEventListener('DOMContentLoaded', () => window.App.init());
