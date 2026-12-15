@@ -192,7 +192,7 @@ window.QuranModule = (() => {
     `).join('');
   }
 
-  function searchAyahs(rawQuery) {
+  async function searchAyahs(rawQuery) {
     const resultsEl = document.getElementById('ayah-search-results');
     if (!resultsEl) return;
     const q = normalizeArabic(String(rawQuery || '').trim()).replace(/[أإآ]/g, 'ا');
@@ -200,6 +200,7 @@ window.QuranModule = (() => {
       resultsEl.innerHTML = '<div class="card" style="text-align:center;color:var(--text-secondary);">اكتب كلمتين أو أكثر للبحث في جميع آيات القرآن الكريم (أوفلاين).</div>';
       return;
     }
+    await ensureQuranText('hafs');
     const data = window.QURAN_TEXT_HAFS || {};
     const hits = [];
     for (let s = 1; s <= 114 && hits.length < 50; s++) {
@@ -264,19 +265,24 @@ window.QuranModule = (() => {
     document.getElementById('quran-catalog-view').style.display = 'block';
   }
 
+  const TEXT_FILES = { hafs: 'QURAN_TEXT_HAFS', tajweed: 'QURAN_TEXT_TAJWEED', warsh: 'QURAN_TEXT_WARSH' };
+  async function ensureQuranText(mode) {
+    const key = TEXT_FILES[mode] || TEXT_FILES.hafs;
+    if (window[key]) return;
+    await new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = `./js/data/quran_text_${mode}.js`;
+      s.onload = resolve; s.onerror = resolve;
+      document.head.appendChild(s);
+    });
+  }
+
   async function setMode(mode) {
     currentMode = mode;
     document.getElementById('mode-hafs').classList.toggle('active', mode === 'hafs');
     document.getElementById('mode-tajweed').classList.toggle('active', mode === 'tajweed');
     document.getElementById('mode-warsh').classList.toggle('active', mode === 'warsh');
-    if (mode === 'warsh' && !window.QURAN_TEXT_WARSH) {
-      await new Promise((resolve) => {
-        const s = document.createElement('script');
-        s.src = './js/data/quran_text_warsh.js';
-        s.onload = resolve; s.onerror = resolve;
-        document.head.appendChild(s);
-      });
-    }
+    await ensureQuranText(mode);
     document.getElementById('tajweed-legend').style.display = mode === 'tajweed' ? 'flex' : 'none';
     await loadSurahContent();
   }
@@ -309,7 +315,8 @@ window.QuranModule = (() => {
     const bismillahEl = document.getElementById('mushaf-bismillah');
     bismillahEl.style.display = (currentSurahNum === 1 || currentSurahNum === 9) ? 'none' : 'block';
 
-    // 1) Ayahs from the LOCAL bundled text first — no network needed, works offline.
+    // 1) Ayahs from the LOCAL bundled text first — lazy-loaded on first Quran open, then cached for offline.
+    await ensureQuranText(currentMode);
     const localData = currentMode === 'tajweed' ? window.QURAN_TEXT_TAJWEED : (currentMode === 'warsh' ? window.QURAN_TEXT_WARSH : window.QURAN_TEXT_HAFS);
     const localAyahs = localData && localData[currentSurahNum];
     let usedFallback = false;
