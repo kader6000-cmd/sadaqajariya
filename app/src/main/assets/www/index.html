@@ -28,8 +28,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/themes.css" />
-  <link rel="stylesheet" href="./css/style.css?v=260" />
+  <link rel="stylesheet" href="./css/themes.css?v=400" />
+  <link rel="stylesheet" href="./css/style.css?v=400" />
   <script>
     try {
       var _t = localStorage.getItem('sj_theme');
@@ -46,25 +46,29 @@
     <main class="view-container">
 
       <!-- =====================================================
-           1. الشاشة الرئيسية (Home - مستلهمة من الصور 1 و 2 و 10)
+           1. الشاشة الرئيسية (Home)
            ===================================================== -->
       <section id="view-home" class="view active">
         <header class="home-header">
           <div>
-            <div class="app-name-title">تطبيق صدقة جارية</div>
-            <div id="home-gregorian-date" style="font-size:0.9375rem;color:var(--text-secondary);margin-top:4px;">التاريخ الميلادي</div>
-            <div id="home-hijri-date" style="font-size:0.9375rem;color:var(--text-secondary);margin-top:2px;">التاريخ الهجري</div>
-            <div id="home-ramadan-countdown" style="font-size:0.875rem;color:var(--gold-dark);font-weight:600;margin-top:2px;"></div>
+            <h1 class="app-name-title">
+              <span class="app-brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.7 6.7 0 0 0 9.8 9.8Z"/></svg>
+              </span>
+              صدقة جارية
+            </h1>
+            <div class="header-dates">
+              <div id="home-hijri-date" class="header-date-main">التاريخ الهجري</div>
+              <div id="home-gregorian-date" class="header-date-sub">التاريخ الميلادي</div>
+            </div>
+            <div id="home-ramadan-countdown" class="header-ramadan-pill"></div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;">
-            <button id="theme-toggle" class="icon-btn" onclick="App.toggleTheme()" title="الوضع الليلي">🌙</button>
+            <button id="theme-toggle" class="icon-btn" onclick="App.toggleTheme()" title="الوضع الليلي" aria-label="تبديل الوضع الليلي">🌙</button>
           </div>
         </header>
 
-        <!-- ختمة القرآن -->
-        <div id="khatma-home"></div>
-
-        <!-- بطاقة مواقيت الصلاة والقبلة البطولية (جديد في v2.5) -->
+        <!-- بطاقة مواقيت الصلاة والقبلة البطولية -->
         <div class="hero-prayer-card">
           <div class="hero-pattern"></div>
           <div class="hero-top">
@@ -74,12 +78,16 @@
                 <span id="hero-next-name" class="hero-next-name">جاري التحديث...</span>
                 <span id="hero-next-time" class="hero-next-time">--:--</span>
               </div>
-              <div id="hero-city-name" class="hero-city" style="cursor:pointer;text-decoration:underline dotted;" title="إعدادات الموقع" onclick="App.openLocationSettings()">القاهرة، مصر</div>
+              <div id="hero-city-name" class="hero-city" title="إعدادات الموقع" onclick="App.openLocationSettings()">القاهرة، مصر ▾</div>
             </div>
             <div class="hero-countdown-box">
               <div class="hero-cd-label">المتبقي</div>
               <div id="hero-countdown" class="hero-cd-val">--:--:--</div>
             </div>
+          </div>
+
+          <div class="hero-progress-wrap" aria-hidden="true">
+            <div id="hero-prayer-progress" class="hero-progress-fill"></div>
           </div>
 
           <div id="hero-prayers-strip" class="hero-prayers-strip">
@@ -92,144 +100,142 @@
 
           <div class="hero-actions">
             <button class="hero-btn-gold" onclick="App.navigate('prayer')">
-              <span class="inline-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span> مواقيت الصلاة والأذان
+              <span class="inline-ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span> مواقيت الصلاة والأذان
             </button>
             <button class="hero-btn-glass" onclick="App.openQibla()">
-              <span class="inline-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span> اتجاه القبلة
+              <span class="inline-ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span> اتجاه القبلة
             </button>
           </div>
         </div>
 
-
-        <!-- شبكة البطاقات الرئيسية -->
-        <div class="section-title"><span>الأقسام الرئيسية</span></div>
-        <div class="feature-grid">
-          <div class="feature-card card-royal" onclick="App.navigate('prayer')">
-            <div class="feature-card-head"><span>الصلاة والقبلة</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.6 1.8 3.5 2.6 3.5 5.5V11h-7V8.5C8.5 5.6 11.4 4.8 12 3Z"/><path d="M5 21v-8M19 21v-8M3 21h18"/><path d="M9.5 21v-3a2.5 2.5 0 0 1 5 0v3"/></svg></div>
-            <div class="card-sub">مواقيت اليوم وتنبيه الأذان واتجاه القبلة</div>
-          </div>
-          <div class="feature-card card-mint" onclick="App.navigate('quran')">
-            <div class="feature-card-head"><span>المصحف الشريف</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-1.5-1.2-3.5-1.8-6-1.8v13c2.5 0 4.5.6 6 1.8 1.5-1.2 3.5-1.8 6-1.8v-13c-2.5 0-4.5.6-6 1.8Z"/><path d="M12 6v13"/></svg></div>
-            <div class="card-sub">رواية حفص والمصحف المجوّد بالتجويد والتفسير</div>
-          </div>
-          <div class="feature-card card-gold-soft" onclick="App.navigate('deeni')">
-            <div class="feature-card-head"><span>الأذكار</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5 18 6M6 18l-1.5 1.5"/></svg></div>
-            <div class="card-sub">أذكار الصباح والمساء والنوم وبعد الصلاة</div>
-          </div>
-          <div class="feature-card card-rose" onclick="App.openAzkar('duas')">
-            <div class="feature-card-head"><span>الأدعية</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4 0-7-2.5-7-6V8a1.8 1.8 0 0 1 3.6 0V6a1.8 1.8 0 0 1 3.6 0V5a1.8 1.8 0 0 1 3.6 0v1a1.8 1.8 0 0 1 3.6 0v9c0 3.5-3 6-7.4 6Z"/></svg></div>
-            <div class="card-sub">أدعية مأثورة لكل لحظة من القرآن والسنة</div>
-          </div>
-          <div class="feature-card card-royal" onclick="App.navigate('tasbih')">
-            <div class="feature-card-head"><span>التسبيح</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="18" cy="9" r="1.6"/><circle cx="18" cy="15" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="6" cy="15" r="1.6"/><circle cx="6" cy="9" r="1.6"/></svg></div>
-            <div class="card-sub">السبحة الإلكترونية بعدّاد وحفظ لوردك</div>
-          </div>
-          <div class="feature-card card-honey" onclick="App.navigate('radio')">
-            <div class="feature-card-head"><span>إذاعات القرآن</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v10H4z"/><circle cx="9" cy="15" r="2.5"/><path d="M15 13h3M15 17h3M5 10l11-6"/></svg></div>
-            <div class="card-sub">إذاعة القاهرة والسعودية وكبار القراء</div>
-          </div>
-          <div class="feature-card card-honey" onclick="App.navigate('fatwas')">
-            <div class="feature-card-head"><span>دار الإفتاء</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h16M5 18h14M6 18v-7M10 18v-7M14 18v-7M18 18v-7M3 11l9-6 9 6z"/></svg></div>
-            <div class="card-sub">فتاوى وملخصات من دار الإفتاء المصرية</div>
-          </div>
-          <div class="feature-card card-mint" onclick="App.navigate('hadith')">
-            <div class="feature-card-head"><span>الأحاديث</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7"/><path d="M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2"/><path d="M10 9h6M10 13h6"/></svg></div>
-            <div class="card-sub">النووية والقدسية · حديث اليوم</div>
-          </div>
-          <div class="feature-card card-gold-soft" onclick="App.navigate('asma')">
-            <div class="feature-card-head"><span>أسماء الله الحسنى</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 5.5L20 9.5l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1z"/></svg></div>
-            <div class="card-sub">99 اسماً ومعانيها والدعاء بها</div>
-          </div>
-          <div class="feature-card card-rose" onclick="App.navigate('zakat')">
-            <div class="feature-card-head"><span>حاسبة الزكاة</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5a6 6 0 1 1-9 9"/></svg></div>
-            <div class="card-sub">احسب زكاتك حسب نصاب الذهب عيار 21</div>
-          </div>
-<div class="feature-card card-honey" onclick="App.navigate('books')">
-            <div class="feature-card-head"><span>الكتب الإسلامية</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16M9 4v16"/><path d="m13 5 4-1 4 15-4 1z"/></svg></div>
-            <div class="card-sub">مكتبة أشهر الكتب الإسلامية — اقرأ داخل التطبيق</div>
-          </div>
-<div class="feature-card card-royal" onclick="App.navigate('stories')">
-            <div class="feature-card-head"><span>قصص الأنبياء</span><span>‹</span></div>
-            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>
-            <div class="card-sub">قصص 25 نبياً من القرآن الكريم مع مواضعها في المصحف</div>
-          </div>
+        <!-- شريط الوصول اليومي السريع -->
+        <div class="quick-daily-bar">
+          <button id="quick-azkar-btn" class="quick-daily-btn recommended" onclick="App.openTimeAzkar()">
+            <span class="quick-daily-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5 18 6M6 18l-1.5 1.5"/></svg></span>
+            <span id="quick-azkar-label" class="quick-daily-title">أذكار الصباح</span>
+            <span class="quick-daily-sub">حصن المسلم</span>
+          </button>
+          <button class="quick-daily-btn" onclick="App.navigate('tasbih')">
+            <span class="quick-daily-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="18" cy="9" r="1.6"/><circle cx="18" cy="15" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="6" cy="15" r="1.6"/><circle cx="6" cy="9" r="1.6"/></svg></span>
+            <span class="quick-daily-title">السبحة</span>
+            <span id="home-tasbih-count" class="quick-daily-sub">0 اليوم</span>
+          </button>
+          <button class="quick-daily-btn" onclick="KhatmaModule.continueReading()">
+            <span class="quick-daily-ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-1.5-1.2-3.5-1.8-6-1.8v13c2.5 0 4.5.6 6 1.8 1.5-1.2 3.5-1.8 6-1.8v-13c-2.5 0-4.5.6-6 1.8Z"/><path d="M12 6v13"/></svg></span>
+            <span class="quick-daily-title">تابع المصحف</span>
+            <span id="quick-quran-sub" class="quick-daily-sub">ورد اليوم</span>
+          </button>
         </div>
-          
-        <!-- تذكير أذكار الصباح/المساء (جديد في v2.2) — يظهر بعد الفجر/العصر، مرة واحدة يومياً -->
+
+        <!-- تذكير أذكار الصباح/المساء — يظهر بعد الفجر/العصر، مرة واحدة يومياً -->
         <div id="azkar-reminder" class="card card-honey" style="display:none;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <div id="azkar-reminder-text" style="font-weight:600;font-size:0.95rem;">حان وقت أذكار الصباح</div>
-            <button class="icon-btn" style="flex-shrink:0;" onclick="PrayerModule.dismissAzkarReminder()" title="إغلاق">✕</button>
+            <div id="azkar-reminder-text" style="font-weight:700;font-size:0.94rem;">حان وقت أذكار الصباح</div>
+            <button class="icon-btn" style="width:34px;height:34px;" onclick="PrayerModule.dismissAzkarReminder()" title="إغلاق">✕</button>
           </div>
           <div style="display:flex;gap:8px;margin-top:10px;">
             <button class="btn-primary" style="flex:1;" onclick="PrayerModule.openReminderAzkar()">فتح الأذكار ←</button>
             <button class="btn-outline" onclick="PrayerModule.dismissAzkarReminder()">لاحقاً</button>
           </div>
         </div>
-          
-        <!-- بطاقة الورد اليومي -->
-        <div class="streak-card">
-          <div class="streak-top">
-            <div>
-              <div style="font-weight:600;font-size:1.05rem;">وردك اليومي من القرآن</div>
-              <div style="font-size:0.875rem;color:var(--text-secondary);">لنبدأ بتلاوة قصيرة وتدبر للآيات</div>
-            </div>
-            <span class="streak-badge">صدقة جارية</span>
+
+        <!-- متابعة آخر قراءة وختمة القرآن -->
+        <div id="last-read-home"></div>
+        <div id="khatma-home"></div>
+
+        <!-- شبكة البطاقات الرئيسية -->
+        <div class="section-title"><span>الأقسام الرئيسية</span></div>
+        <div class="feature-grid">
+          <div class="feature-card card-royal" onclick="App.navigate('prayer')">
+            <div class="feature-card-head"><span>الصلاة والقبلة</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.6 1.8 3.5 2.6 3.5 5.5V11h-7V8.5C8.5 5.6 11.4 4.8 12 3Z"/><path d="M5 21v-8M19 21v-8M3 21h18"/><path d="M9.5 21v-3a2.5 2.5 0 0 1 5 0v3"/></svg></div>
+            <div class="card-sub">مواقيت اليوم وتنبيه الأذان واتجاه القبلة</div>
           </div>
-          <div class="streak-days">
-            <div class="day-dot"><span>س</span><div class="day-circle done">✓</div></div>
-            <div class="day-dot"><span>ح</span><div class="day-circle done">✓</div></div>
-            <div class="day-dot"><span>ن</span><div class="day-circle today">•</div></div>
-            <div class="day-dot"><span>ث</span><div class="day-circle">•</div></div>
-            <div class="day-dot"><span>ر</span><div class="day-circle">•</div></div>
-            <div class="day-dot"><span>خ</span><div class="day-circle">•</div></div>
-            <div class="day-dot"><span>ج</span><div class="day-circle">•</div></div>
+          <div class="feature-card card-mint" onclick="App.navigate('quran')">
+            <div class="feature-card-head"><span>المصحف الشريف</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-1.5-1.2-3.5-1.8-6-1.8v13c2.5 0 4.5.6 6 1.8 1.5-1.2 3.5-1.8 6-1.8v-13c-2.5 0-4.5.6-6 1.8Z"/><path d="M12 6v13"/></svg></div>
+            <div class="card-sub">حفص وورش والمصحف المجوّد والتفسير</div>
           </div>
-          <div class="progress-row">
-            <span>هدف اليوم</span>
-            <div class="progress-track"><div class="progress-fill" style="width:45%;"></div></div>
-            <span style="color:var(--gold-dark);">صفحتان</span>
+          <div class="feature-card card-gold-soft" onclick="App.navigate('deeni')">
+            <div class="feature-card-head"><span>الأذكار</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5 18 6M6 18l-1.5 1.5"/></svg></div>
+            <div class="card-sub">أذكار الصباح والمساء والنوم وبعد الصلاة</div>
+          </div>
+          <div class="feature-card card-rose" onclick="App.openAzkar('duas')">
+            <div class="feature-card-head"><span>الأدعية</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4 0-7-2.5-7-6V8a1.8 1.8 0 0 1 3.6 0V6a1.8 1.8 0 0 1 3.6 0V5a1.8 1.8 0 0 1 3.6 0v1a1.8 1.8 0 0 1 3.6 0v9c0 3.5-3 6-7.4 6Z"/></svg></div>
+            <div class="card-sub">أدعية مأثورة لكل لحظة من القرآن والسنة</div>
+          </div>
+          <div class="feature-card card-royal" onclick="App.navigate('tasbih')">
+            <div class="feature-card-head"><span>التسبيح</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="18" cy="9" r="1.6"/><circle cx="18" cy="15" r="1.6"/><circle cx="12" cy="19" r="1.6"/><circle cx="6" cy="15" r="1.6"/><circle cx="6" cy="9" r="1.6"/></svg></div>
+            <div class="card-sub">السبحة الإلكترونية بعدّاد وحفظ لوردك</div>
+          </div>
+          <div class="feature-card card-honey" onclick="App.navigate('radio')">
+            <div class="feature-card-head"><span>إذاعات القرآن</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v10H4z"/><circle cx="9" cy="15" r="2.5"/><path d="M15 13h3M15 17h3M5 10l11-6"/></svg></div>
+            <div class="card-sub">إذاعة القاهرة والسعودية وكبار القراء</div>
+          </div>
+          <div class="feature-card card-honey" onclick="App.navigate('fatwas')">
+            <div class="feature-card-head"><span>دار الإفتاء</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h16M5 18h14M6 18v-7M10 18v-7M14 18v-7M18 18v-7M3 11l9-6 9 6z"/></svg></div>
+            <div class="card-sub">فتاوى وملخصات من دار الإفتاء المصرية</div>
+          </div>
+          <div class="feature-card card-mint" onclick="App.navigate('hadith')">
+            <div class="feature-card-head"><span>الأحاديث</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7"/><path d="M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2"/><path d="M10 9h6M10 13h6"/></svg></div>
+            <div class="card-sub">النووية والقدسية والكتب الستة</div>
+          </div>
+          <div class="feature-card card-gold-soft" onclick="App.navigate('asma')">
+            <div class="feature-card-head"><span>أسماء الله الحسنى</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 5.5L20 9.5l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1z"/></svg></div>
+            <div class="card-sub">99 اسماً ومعانيها ومواضعها في القرآن</div>
+          </div>
+          <div class="feature-card card-rose" onclick="App.navigate('zakat')">
+            <div class="feature-card-head"><span>حاسبة الزكاة</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M14.5 5.5a6 6 0 1 1-9 9"/></svg></div>
+            <div class="card-sub">زكاة المال والفطر حسب نصاب الذهب</div>
+          </div>
+          <div class="feature-card card-honey" onclick="App.navigate('books')">
+            <div class="feature-card-head"><span>الكتب الإسلامية</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v16M9 4v16"/><path d="m13 5 4-1 4 15-4 1z"/></svg></div>
+            <div class="card-sub">مكتبة أشهر الكتب الإسلامية داخل التطبيق</div>
+          </div>
+          <div class="feature-card card-royal" onclick="App.navigate('stories')">
+            <div class="feature-card-head"><span>قصص الأنبياء</span><span>‹</span></div>
+            <div class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>
+            <div class="card-sub">قصص 25 نبياً مع مواضعها في المصحف</div>
           </div>
         </div>
 
-        <!-- ختمة القرآن (جديد في v2.2) — يُملأ بواسطة KhatmaModule -->
-        <div id="dedication-home"></div>
-        <div id="last-read-home"></div>
+        <!-- بطاقة الورد اليومي الديناميكية (تتبع حقيقي للأيام) -->
+        <div id="streak-home"></div>
 
-        <!-- بطاقة تطبيق أندرويد (جديد في v2.2) -->
+        <!-- بطاقة الإهداء (صدقة جارية عن...) -->
+        <div id="dedication-home"></div>
+
+        <!-- بطاقة تطبيق أندرويد -->
         <div class="card apk-card">
           <div style="display:flex;align-items:center;gap:12px;">
-            <div class="deeni-icon" style="margin:0;"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></div>
+            <div class="deeni-icon" style="margin:0;"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></div>
             <div style="flex:1;">
-              <div style="font-weight:600;font-size:1rem;">تطبيق أندرويد</div>
-              <div style="font-size:0.875rem;color:var(--text-secondary);line-height:1.6;">حمّل التطبيق على هاتفك ليصلك الأذان والتنبيهات حتى والتطبيق مغلق</div>
+              <div style="font-weight:700;font-size:0.98rem;">تطبيق أندرويد</div>
+              <div style="font-size:0.84rem;color:var(--text-secondary);line-height:1.6;">حمّل التطبيق على هاتفك ليصلك الأذان والتنبيهات حتى والتطبيق مغلق</div>
             </div>
           </div>
           <a id="apk-download-btn" class="btn-primary" style="display:block;text-align:center;margin-top:12px;text-decoration:none;" href="https://github.com/kader6000-cmd/sadaqajariya/releases/latest/download/sadaqa-jariya.apk">حمّل تطبيق أندرويد</a>
-          <button class="btn-outline" style="display:block;width:100%;text-align:center;margin-top:10px;" onclick="App.shareApp()">شارك التطبيق — صدقة جارية</button>
+          <button class="btn-outline" style="display:block;width:100%;text-align:center;margin-top:8px;" onclick="App.shareApp()">شارك التطبيق — صدقة جارية</button>
         </div>
 
-        <!-- بطاقة حول التطبيق (جديد في v2.2) -->
+        <!-- بطاقة حول التطبيق -->
         <div class="card">
-          <div style="font-weight:600;font-size:1rem;">حول التطبيق</div>
-          <div style="color:var(--gold-dark);font-weight:600;font-size:0.95rem;margin-top:8px;">صدقة جارية ابتغاء مرضاة الله</div>
-          <div style="font-size:0.86rem;line-height:1.8;color:var(--text-secondary);margin-top:6px;">القرآن الكريم والأذكار ومواقيت الصلاة والأحاديث والكتب الإسلامية في تطبيق واحد — نسأل الله أن يتقبله صدقة جارية نافعة.</div>
-          <div style="font-size:0.86rem;line-height:1.8;color:var(--text-secondary);margin-top:6px;">💬 اكتبوا اقتراحاتكم أو أي مشاكل تقابلكم، وهنصلحها في أسرع وقت إن شاء الله</div>
-          <div style="font-size:0.875rem;color:var(--text-secondary);margin-top:8px;">تطبيق صدقة جارية — الإصدار 3.6.1</div>
-          <div style="font-size:0.875rem;color:var(--text-secondary);margin-top:4px;">المطور: Abdelkader Ahmed</div>
+          <div style="font-weight:700;font-size:1rem;">حول التطبيق</div>
+          <div style="color:var(--gold-dark);font-weight:700;font-size:0.92rem;margin-top:6px;">صدقة جارية ابتغاء مرضاة الله</div>
+          <div style="font-size:0.85rem;line-height:1.8;color:var(--text-secondary);margin-top:5px;">القرآن الكريم والأذكار ومواقيت الصلاة والأحاديث والكتب الإسلامية في تطبيق واحد — مجاني تماماً وبدون إعلانات.</div>
+          <div style="font-size:0.84rem;line-height:1.8;color:var(--text-secondary);margin-top:5px;">💬 اكتبوا اقتراحاتكم أو أي مشاكل تقابلكم، وهنصلحها في أسرع وقت إن شاء الله</div>
+          <div style="font-size:0.82rem;color:var(--text-muted);margin-top:8px;">تطبيق صدقة جارية — الإصدار 4.0.0 · المطور: Abdelkader Ahmed</div>
           <button class="btn-primary" style="display:block;width:100%;text-align:center;margin-top:12px;" onclick="App.shareApp()">شارك التطبيق مع من تحب</button>
-          <div id="share-status" style="font-size:0.875rem;color:var(--gold-dark);font-weight:500;text-align:center;margin-top:8px;min-height:1.2em;"></div>
+          <div id="share-status" style="font-size:0.85rem;color:var(--gold-dark);font-weight:600;text-align:center;margin-top:8px;min-height:1.2em;"></div>
         </div>
       </section>
 
@@ -273,7 +279,7 @@
           <div id="bookmarks-list-container" style="display:none;"></div>
         </div>
 
-        <!-- قارئ المصحف (مستلهم من الصورتين 3 و 4) -->
+        <!-- قارئ المصحف -->
         <div id="quran-reader-view" style="display:none;">
           <div class="reader-header">
             <button class="icon-btn" onclick="QuranModule.closeReader()" title="رجوع">→</button>
@@ -281,28 +287,31 @@
               <div id="reader-surah-title" class="quran-font" style="font-size:1.45rem;font-weight:500;">سورة الملك</div>
               <div id="reader-surah-sub" style="font-size:0.8125rem;color:var(--text-secondary);">Al-Mulk</div>
             </div>
-            <button class="icon-btn" onclick="QuranModule.playCurrentSurah()" title="استماع للسورة"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/></svg></button>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="focus-mode-btn" class="icon-btn" style="width:36px;height:36px;font-size:0.9rem;" onclick="QuranModule.toggleFocusMode()" title="وضع القراءة الهادئة" aria-label="وضع القراءة الهادئة">📖</button>
+              <button class="icon-btn" style="width:36px;height:36px;" onclick="QuranModule.playCurrentSurah()" title="استماع للسورة" aria-label="استماع للسورة"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/></svg></button>
+            </div>
           </div>
 
-          <!-- التبديل بين رواية حفص والمصحف المجود -->
-          <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+          <!-- التبديل بين رواية حفص والمصحف المجود وورش -->
+          <div class="reader-toolbar">
             <div class="segmented-pill" style="flex:1;margin-bottom:0;">
               <button id="mode-hafs" class="seg-btn active" onclick="QuranModule.setMode('hafs')">رواية حفص</button>
               <button id="mode-tajweed" class="seg-btn" onclick="QuranModule.setMode('tajweed')">مصحف مجوّد</button>
               <button id="mode-warsh" class="seg-btn" onclick="QuranModule.setMode('warsh')">رواية ورش</button>
             </div>
-            <button class="icon-btn" style="width:38px;height:38px;font-size:0.85rem;font-weight:800;" onclick="QuranModule.adjustFontSize(-0.15)" title="تصغير الخط">A-</button>
-            <button class="icon-btn" style="width:38px;height:38px;font-size:0.95rem;font-weight:800;" onclick="QuranModule.adjustFontSize(0.15)" title="تكبير الخط">A+</button>
+            <button class="icon-btn" style="width:36px;height:36px;font-size:0.82rem;font-weight:800;" onclick="QuranModule.adjustFontSize(-0.15)" title="تصغير الخط">A-</button>
+            <button class="icon-btn" style="width:36px;height:36px;font-size:0.92rem;font-weight:800;" onclick="QuranModule.adjustFontSize(0.15)" title="تكبير الخط">A+</button>
           </div>
 
-          <!-- استماع للسورة واختيار القارئ (جديد في v2.4) -->
+          <!-- استماع للسورة واختيار القارئ -->
           <div class="surah-audio-bar">
             <button id="surah-audio-btn" class="surah-play-btn" onclick="QuranModule.toggleSurahAudio()" aria-label="تشغيل القرآن"><span class="surah-play-icon">▶</span><span class="surah-play-label">تشغيل القرآن</span></button>
             <div style="flex:1;min-width:0;">
               <label for="reciter-select" style="font-size:0.8125rem;font-weight:600;color:var(--gold-dark);">القارئ</label>
               <select id="reciter-select" class="reciter-select" onchange="QuranModule.setReciter(this.value)"></select>
               <div id="surah-audio-status" class="surah-audio-status">اضغط تشغيل لسماع السورة كاملة</div>
-              <button id="surah-download-btn" class="btn-outline" style="width:100%;margin-top:8px;padding:9px;" onclick="QuranModule.toggleSurahDownload()">⬇ تنزيل السورة للاستماع بدون إنترنت</button>
+              <button id="surah-download-btn" class="btn-outline" style="width:100%;margin-top:8px;padding:8px;" onclick="QuranModule.toggleSurahDownload()">⬇ تنزيل السورة للاستماع بدون إنترنت</button>
             </div>
           </div>
 
@@ -315,15 +324,20 @@
             <span class="tj-chip"><span class="tj-dot" style="background:var(--tj-ghunnah);"></span>غنة</span>
           </div>
 
-          <!-- حاوية القارئ: عمود واحد في الطولي، وعمودان جنباً إلى جنب في العرضي -->
+          <!-- حاوية القارئ -->
           <div class="quran-reader-body">
             <!-- صفحة المصحف -->
             <div class="mushaf-page">
               <div id="mushaf-bismillah" class="bismillah quran-font">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
               <div id="mushaf-ayahs" class="ayahs-flow quran-font"></div>
+              <div class="surah-nav-bar">
+                <button id="surah-prev-btn" class="btn-outline" onclick="QuranModule.goAdjacentSurah(-1)">→ السورة السابقة</button>
+                <button id="mark-page-read-btn" class="btn-primary" onclick="QuranModule.markCurrentSurahRead()">✓ أتممت القراءة</button>
+                <button id="surah-next-btn" class="btn-outline" onclick="QuranModule.goAdjacentSurah(1)">السورة التالية ←</button>
+              </div>
             </div>
 
-            <!-- صندوق التفسير (قابل للطيّ في الطولي، ومثبّت بجانب المصحف في العرضي) -->
+            <!-- صندوق التفسير -->
             <div id="tafsir-panel" class="tafsir-panel">
               <div class="tafsir-head">
                 <span id="tafsir-ayah-ref" class="tafsir-title">التفسير الميسر — اضغط على أي آية</span>
@@ -344,7 +358,7 @@
       </section>
 
       <!-- =====================================================
-           3. السبحة الإلكترونية (مستلهمة من الصورة 6)
+           3. السبحة الإلكترونية
            ===================================================== -->
       <section id="view-tasbih" class="view">
         <div class="tasbih-screen">
@@ -352,18 +366,29 @@
           <div class="tasbih-moon"></div>
 
           <div style="display:flex;align-items:center;justify-content:space-between;z-index:2;gap:8px;">
-            <button class="icon-btn" style="background:rgba(255,255,255,0.12);color:#FFF;border-color:rgba(255,255,255,0.2);" onclick="App.navigate('home')">→</button>
+            <button class="icon-btn" style="background:rgba(255,255,255,0.12);color:#FFF;border-color:rgba(255,255,255,0.2);" onclick="App.navigate('home')" title="رجوع">→</button>
             <select id="tasbih-select" class="tasbih-zikr-select"></select>
-            <button class="icon-btn" style="background:rgba(255,255,255,0.12);color:#FFF;border-color:rgba(255,255,255,0.2);" onclick="TasbihModule.reset()" title="تصفير العداد">↺</button>
+            <div style="display:flex;gap:6px;">
+              <button class="icon-btn" style="width:36px;height:36px;background:rgba(255,255,255,0.12);color:#F6E2A5;border-color:rgba(246,226,165,0.28);" onclick="TasbihModule.addCustomZikr()" title="إضافة ذكر مخصص">+</button>
+              <button class="icon-btn" style="width:36px;height:36px;background:rgba(255,255,255,0.12);color:#FFF;border-color:rgba(255,255,255,0.2);" onclick="TasbihModule.reset()" title="تصفير العداد">↺</button>
+            </div>
           </div>
 
           <div id="tasbih-zikr-text" class="tasbih-zikr-text quran-font">أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ</div>
 
           <div class="tasbih-counter-box" onclick="TasbihModule.increment()">
-            <div id="tasbih-num" class="tasbih-num">0</div>
-            <div id="tasbih-target" class="tasbih-sub">من 70</div>
-            <div id="tasbih-today" class="tasbih-sub" style="opacity:0.65;font-size:0.875rem;">0 اليوم</div>
-            <div style="font-size:0.8125rem;color:#F6DF9F;margin-top:8px;">اضغط على العداد أو حبات السبحة للتسبيح</div>
+            <div class="tasbih-ring-wrap">
+              <svg class="tasbih-ring-svg" viewBox="0 0 180 180" aria-hidden="true">
+                <circle class="tasbih-ring-bg" cx="90" cy="90" r="82" />
+                <circle id="tasbih-ring-fg" class="tasbih-ring-fg" cx="90" cy="90" r="82" stroke-dasharray="515.22" stroke-dashoffset="515.22" />
+              </svg>
+              <div class="tasbih-ring-inner">
+                <div id="tasbih-num" class="tasbih-num">0</div>
+                <div id="tasbih-target" class="tasbih-sub">من 70</div>
+              </div>
+            </div>
+            <div id="tasbih-today" class="tasbih-sub" style="opacity:0.78;font-size:0.86rem;margin-top:10px;">0 اليوم</div>
+            <div style="font-size:0.8rem;color:#F6E2A5;margin-top:4px;opacity:0.9;">اضغط على الدائرة أو حبات السبحة للتسبيح</div>
           </div>
 
           <div class="beads-stage" onclick="TasbihModule.increment()">
@@ -381,49 +406,52 @@
             <div class="greeting-title">مواقيت الصلاة والقبلة</div>
             <div id="hijri-date-label" class="greeting-sub">التاريخ الهجري</div>
           </div>
-          <button class="btn-outline" onclick="PrayerModule.detectGPS()">موقعي</button>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button id="native-adhan-settings-btn" class="btn-primary" style="display:none;padding:7px 12px;font-size:0.82rem;" onclick="App.openNativeSettings()">⚙ منبه الأذان</button>
+            <button class="btn-outline" style="padding:7px 12px;font-size:0.82rem;" onclick="PrayerModule.detectGPS()">📍 موقعي</button>
+          </div>
         </div>
-        <div id="gps-status" style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:12px;min-height:1.2em;line-height:1.6;"></div>
+        <div id="gps-status" style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:12px;min-height:1.2em;line-height:1.6;"></div>
 
         <div class="card">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;">
-            <span id="prayer-city-label" style="font-weight:600;">القاهرة، مصر</span>
+            <span id="prayer-city-label" style="font-weight:700;">القاهرة، مصر</span>
             <select id="city-select" class="search-box" style="width:auto;margin:0;padding:6px 10px;"></select>
           </div>
           <div id="prayer-times-list"></div>
         </div>
 
-        <!-- تنبيه الأذان داخل التطبيق (جديد في v2.2) -->
+        <!-- تنبيه الأذان داخل التطبيق -->
         <div class="card">
-          <div style="font-weight:600;font-size:1rem;margin-bottom:4px;">تنبيه الأذان</div>
-          <div style="font-size:0.875rem;color:var(--text-secondary);line-height:1.7;">
-            عند دخول وقت الصلاة والتطبيق مفتوح، يُشغَّل الأذان بالصوت المختار مع إشعار (بعد منح الإذن).
+          <div style="font-weight:700;font-size:1rem;margin-bottom:4px;">تنبيه الأذان</div>
+          <div style="font-size:0.85rem;color:var(--text-secondary);line-height:1.7;">
+            عند دخول وقت الصلاة والتطبيق مفتوح، يُشغَّل الأذان بالصوت المختار مع إشعار.
           </div>
-          <label for="adhan-voice-select" style="display:block;margin-top:12px;font-weight:600;">صوت الأذان</label>
-          <select id="adhan-voice-select" class="search-box" style="margin-top:8px;" onchange="PrayerModule.setAdhanVoice(this.value)"></select>
-          <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:500;cursor:pointer;">
+          <label for="adhan-voice-select" style="display:block;margin-top:12px;font-weight:600;font-size:0.88rem;">صوت الأذان</label>
+          <select id="adhan-voice-select" class="search-box" style="margin-top:6px;" onchange="PrayerModule.setAdhanVoice(this.value)"></select>
+          <label style="display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:500;cursor:pointer;">
             <input id="adhan-toggle" type="checkbox" style="width:20px;height:20px;accent-color:var(--gold-main);" />
             تفعيل تنبيه الأذان
           </label>
-          <div id="adhan-status" style="font-size:0.875rem;color:var(--text-secondary);line-height:1.7;margin-top:8px;"></div>
+          <div id="adhan-status" style="font-size:0.84rem;color:var(--text-secondary);line-height:1.7;margin-top:8px;"></div>
           <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-            <button class="btn-primary" onclick="PrayerModule.testAdhan()">جرّب الأذان</button>
+            <button class="btn-primary" onclick="PrayerModule.testAdhan()">🔊 جرّب الأذان</button>
             <button id="adhan-stop-btn" class="btn-outline" style="display:none;" onclick="PrayerModule.stopAdhan()">⏹ إيقاف الأذان</button>
           </div>
           <div id="adhan-play-fallback" style="display:none;margin-top:12px;background:var(--surface-soft);border:1px solid var(--border-gold);border-radius:12px;padding:12px;text-align:center;">
-            <div style="font-size:0.875rem;line-height:1.7;">منع المتصفح تشغيل الأذان تلقائياً — اضغط الزر لتشغيله:</div>
+            <div style="font-size:0.85rem;line-height:1.7;">منع المتصفح تشغيل الأذان تلقائياً — اضغط الزر لتشغيله:</div>
             <button class="btn-primary" style="margin-top:8px;" onclick="PrayerModule.playAdhanFromFallback()">▶ اضغط لتشغيل الأذان</button>
           </div>
         </div>
 
         <!-- بوصلة اتجاه القبلة -->
         <div id="qibla-section" class="card qibla-card-luxury">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
             <div>
-              <div style="font-weight:600;font-size:1rem;">بوصلة اتجاه القبلة</div>
-              <div id="qibla-degree-text" style="font-size:0.875rem;color:var(--text-secondary);">زاوية القبلة: 136.2°</div>
+              <div style="font-weight:700;font-size:1rem;">بوصلة اتجاه القبلة</div>
+              <div id="qibla-degree-text" style="font-size:0.84rem;color:var(--text-secondary);">زاوية القبلة: 136.2°</div>
             </div>
-            <button class="btn-primary" style="padding:7px 12px;font-size:0.875rem;" onclick="PrayerModule.requestCompass()">تحديد موقعي وتفعيل البوصلة</button>
+            <button class="btn-primary" style="padding:7px 12px;font-size:0.84rem;" onclick="PrayerModule.requestCompass()">🧭 تفعيل البوصلة</button>
           </div>
           <div class="compass-wrap">
             <div id="compass-dial" class="compass-dial">
@@ -432,15 +460,16 @@
               <span class="compass-dir dir-e">ق</span>
               <span class="compass-dir dir-w">غ</span>
               <div id="qibla-needle" class="qibla-needle">
-                <div class="kaaba-pin"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg></div>
+                <div class="kaaba-pin"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg></div>
                 <div class="needle-line"></div>
               </div>
             </div>
+            <div id="qibla-aligned-badge" class="qibla-aligned-badge">✓ أنت الآن باتجاه القبلة المشرفة</div>
             <div id="compass-status" style="font-size:0.8125rem;color:var(--text-secondary);margin-top:10px;text-align:center;line-height:1.7;">
-              اضغط «تحديد موقعي وتفعيل البوصلة» لحساب القبلة من موقعك الفعلي.
+              اضغط «تفعيل البوصلة» لحساب القبلة من موقعك الفعلي.
             </div>
-            <div style="font-size:0.8125rem;color:var(--text-secondary);margin-top:4px;text-align:center;line-height:1.7;">
-              أمسك الهاتف بشكل أفقي واتجه نحو رمز الكعبة المشرفة — وحرّكه على شكل رقم 8 لمعايرة البوصلة عند الحاجة.
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;text-align:center;line-height:1.7;">
+              أمسك الهاتف بشكل أفقي واتجه نحو رمز الكعبة — وحرّكه على شكل رقم 8 لمعايرة البوصلة عند الحاجة.
             </div>
           </div>
         </div>
@@ -798,9 +827,9 @@
   </div>
 
   <!-- تذييل التطبيق -->
-  <footer style="text-align:center;padding:22px 16px calc(118px + env(safe-area-inset-bottom, 0px));color:var(--text-secondary);font-size:0.875rem;line-height:1.9;">
+  <footer style="text-align:center;padding:22px 16px calc(118px + env(safe-area-inset-bottom, 0px));color:var(--text-secondary);font-size:0.85rem;line-height:1.9;">
     <div>صدقة جارية — نسأل الله أن يجعله صدقة جارية نافعة للجميع</div>
-    <div style="font-weight:500;color:var(--gold-dark);">الإصدار 3.5.2</div>
+    <div style="font-weight:600;color:var(--gold-dark);">الإصدار 4.0.0</div>
   </footer>
 
   <div id="share-toast" class="share-toast" role="status" aria-live="polite"></div>
@@ -849,6 +878,7 @@
   <script src="./js/data/books.js"></script>
   <script src="./js/data/stories.js"></script>
 
+  <script src="./js/modules/cache.js"></script>
   <script src="./js/modules/quran.js"></script>
   <script src="./js/modules/khatma.js"></script>
   <script src="./js/modules/bookreader.js"></script>

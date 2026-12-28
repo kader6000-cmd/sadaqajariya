@@ -168,8 +168,11 @@ window.ShareCardModule = (() => {
   }
 
   function copyText() {
+    const notify = () => {
+      if (window.App && window.App.showToast) window.App.showToast('تم نسخ النص ✓');
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(currentPlainText).then(() => alert('تم نسخ النص ✓')).catch(() => {});
+      navigator.clipboard.writeText(currentPlainText).then(notify).catch(() => {});
     } else {
       const ta = document.createElement('textarea');
       ta.value = currentPlainText;
@@ -179,7 +182,7 @@ window.ShareCardModule = (() => {
       ta.select();
       try { document.execCommand('copy'); } catch (e) {}
       document.body.removeChild(ta);
-      alert('تم نسخ النص ✓');
+      notify();
     }
   }
 

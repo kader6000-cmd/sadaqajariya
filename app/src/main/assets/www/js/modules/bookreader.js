@@ -177,11 +177,18 @@ window.BookReaderModule = (() => {
     if (window.App) window.App.navigate('bookreader');
 
     try {
-      const res = await fetch(ed.url);
-      if (!res.ok) throw new Error('fetch failed: ' + res.status);
-      data = await res.json();
-      if (!data || !Array.isArray(data.hadiths)) throw new Error('unexpected format');
-      if (subEl) subEl.textContent = `${currentTitle} · ${arNum(data.hadiths.length)} حديث — يُحفظ بعد أول تحميل للقراءة دون إنترنت`;
+      const idbKey = `bookreader_${key}`;
+      const cached = window.CacheModule ? await window.CacheModule.idbGet(idbKey) : null;
+      if (cached && Array.isArray(cached.hadiths)) {
+        data = cached;
+      } else {
+        const res = await fetch(ed.url);
+        if (!res.ok) throw new Error('fetch failed: ' + res.status);
+        data = await res.json();
+        if (!data || !Array.isArray(data.hadiths)) throw new Error('unexpected format');
+        if (window.CacheModule) window.CacheModule.idbSet(idbKey, data);
+      }
+      if (subEl) subEl.textContent = `${currentTitle} · ${arNum(data.hadiths.length)} حديث — محفوظ للقراءة دون إنترنت`;
       renderSections();
       renderList();
     } catch (err) {
@@ -198,8 +205,9 @@ window.BookReaderModule = (() => {
   }
 
   function init() {
+    const deb = window.CacheModule ? window.CacheModule.debounce : (fn => fn);
     const input = document.getElementById('bookreader-search');
-    if (input) input.addEventListener('input', (e) => onSearch(e.target.value));
+    if (input) input.addEventListener('input', deb((e) => onSearch(e.target.value), 180));
   }
 
   return { init, openBook, closeReader, setSection, loadMore, editionUrl, sectionName, hadithsInSection, filterHadiths, EDITIONS };

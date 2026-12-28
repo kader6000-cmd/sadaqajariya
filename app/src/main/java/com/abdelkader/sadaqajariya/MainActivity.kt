@@ -1,24 +1,29 @@
 package com.abdelkader.sadaqajariya
 
-import android.app.AlertDialog
 import android.Manifest
 import android.app.AlarmManager
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.KeyEvent
+import android.view.View
 import android.webkit.GeolocationPermissions
+import android.webkit.JavascriptInterface
 import android.webkit.JsPromptResult
-import android.widget.EditText
+import android.webkit.JsResult
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
-import android.view.KeyEvent
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -26,16 +31,16 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 /**
- * WebView wrapper لتطبيق الويب — ملفاته متنسخة حرفياً في
- * app/src/main/assets/www/ وبتتفتح من file:///android_asset/www/
- * فكل حاجة بتشتغل أوفلاين (قرآن، أذكار، تسبيح، كتب...).
+ * WebView wrapper لتطبيق الويب — ملفاته في app/src/main/assets/www/
+ * وتُفتح من file:///android_asset/www/ ليعمل أوفلاين بالكامل.
  *
- * الويب نفسه بيعمل fetch للـ APIs (مواقيت الصلاة Aladhan method 5...)
- * من file:// origin — عشان كده allowUniversalAccessFromFileURLs مفتوح.
- * الروابط الخارجية (دار الإفتاء، sunnah.com، رابط الـ APK...) بتتفتح
- * في المتصفح، مش جوه الـ WebView.
+ * تحسينات v4.0:
+ * - AndroidBridge لمزامنة الوضع الليلي مع شريط الحالة، وفتح الإعدادات الأصلية، والمشاركة الأصلية.
+ * - تقديم ملفات الأذان من res/raw مباشرة للـ WebView بدون تكرار حجم الملفات في الـ APK.
+ * - دعم نوافذ confirm() و prompt() بالعربية.
  */
 class MainActivity : ComponentActivity() {
 
@@ -43,6 +48,37 @@ class MainActivity : ComponentActivity() {
     private var lastBackPress: Long = 0
     private var pendingGeoOrigin: String? = null
     private var pendingGeoCallback: GeolocationPermissions.Callback? = null
+
+    private inner class AndroidBridge {
+        @JavascriptInterface
+        fun openSettings() {
+            runOnUiThread {
+                startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
+            }
+        }
+
+        @JavascriptInterface
+        fun setTheme(isDark: Boolean) {
+            runOnUiThread {
+                applySystemBarTheme(isDark)
+            }
+        }
+
+        @JavascriptInterface
+        fun shareText(title: String, text: String) {
+            runOnUiThread {
+                try {
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, title)
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    startActivity(Intent.createChooser(sendIntent, title))
+                } catch (ignored: Exception) {
+                }
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +95,7 @@ class MainActivity : ComponentActivity() {
         }
         webView.loadUrl(startUrl)
 
-        findViewById<android.view.View>(R.id.settings_button).setOnClickListener {
+        findViewById<View>(R.id.settings_button).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
 
@@ -68,7 +104,6 @@ class MainActivity : ComponentActivity() {
                 if (webView.canGoBack()) {
                     webView.goBack()
                 } else {
-                    // WebView history خلصت: ضغطتين للخروج (زي باقي تطبيقاته).
                     val now = System.currentTimeMillis()
                     if (now - lastBackPress < 2000) {
                         finish()
@@ -88,21 +123,27 @@ class MainActivity : ComponentActivity() {
         promptExactAlarmIfNeeded()
         promptFullscreenIfNeeded()
         LocationHelper.maybeRefreshOpportunistic(this)
-
-        // جدولة منبّهات الصلاة (بتجلب مواقيت اليوم + بكرة من Aladhan).
         PrayerScheduler.scheduleAllAsync(this)
-
-        // فحص هادئ عن نسخة أحدث (مرة كل ٢٤ ساعة، فشله صامت).
         UpdateChecker.checkAsync(this)
     }
 
-    /**
-     * targetSdk 35 يرسم edge-to-edge؛ من غير الحواف دي المحتوى بيدخل
-     * تحت شريط الحالة وأزرار/إيماءات التنقل. نضيف padding للنظام
-     * على الجذر، والويب نفسه بيضيف safe-area فوقها عند توفرها.
-     */
+    private fun applySystemBarTheme(isDark: Boolean) {
+        val bgColor = if (isDark) Color.parseColor("#0F1629") else Color.parseColor("#FAF4E8")
+        findViewById<View>(R.id.root_layout)?.setBackgroundColor(bgColor)
+        try {
+            @Suppress("DEPRECATION")
+            window.statusBarColor = bgColor
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = bgColor
+            val controller = WindowInsetsControllerCompat(window, window.decorView)
+            controller.isAppearanceLightStatusBars = !isDark
+            controller.isAppearanceLightNavigationBars = !isDark
+        } catch (ignored: Exception) {
+        }
+    }
+
     private fun applyWindowInsets() {
-        val root = findViewById<android.view.View>(R.id.root_layout)
+        val root = findViewById<View>(R.id.root_layout)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
@@ -156,32 +197,61 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun setupWebView() {
+        webView.setBackgroundColor(Color.TRANSPARENT)
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
+        webView.isVerticalScrollBarEnabled = false
+        webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
+
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
             allowFileAccess = true
             allowContentAccess = true
-            // الويب بيعمل fetch لـ https APIs من file:// origin.
+            @Suppress("DEPRECATION")
             allowFileAccessFromFileURLs = true
+            @Suppress("DEPRECATION")
             allowUniversalAccessFromFileURLs = true
-            // الأذان جوه الويب بيشتغل لوحده لما وقت الصلاة ييجي.
             mediaPlaybackRequiresUserGesture = false
             setGeolocationEnabled(true)
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             cacheMode = WebSettings.LOAD_DEFAULT
         }
+
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(
+                view: WebView,
+                request: WebResourceRequest
+            ): WebResourceResponse? {
+                val url = request.url.toString()
+                // تقديم ملفات الأذان من res/raw مباشرة دون تكرارها في assets/www
+                val rawId = when {
+                    url.endsWith("/assets/audio/adhan-rifaat.mp3") -> R.raw.adhan_rifaat
+                    url.endsWith("/assets/audio/adhan-makkah.mp3") -> R.raw.adhan_makkah
+                    url.endsWith("/assets/audio/adhan-madinah.mp3") -> R.raw.adhan_madinah
+                    else -> null
+                }
+                if (rawId != null) {
+                    return try {
+                        WebResourceResponse("audio/mpeg", null, resources.openRawResource(rawId))
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+                return super.shouldInterceptRequest(view, request)
+            }
+
             override fun shouldOverrideUrlLoading(
                 view: WebView,
                 request: WebResourceRequest
             ): Boolean {
                 val url = request.url.toString()
                 return if (url.startsWith("file:///android_asset/")) {
-                    false // ملفات التطبيق نفسه: افتحها جوه الـ WebView
+                    false
                 } else if (url.startsWith("http://") || url.startsWith("https://")) {
-                    // روابط خارجية (دار الإفتاء، sunnah.com، تحميل الـ APK...):
-                    // افتحها في المتصفح.
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     true
                 } else {
@@ -189,8 +259,23 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+
         webView.webChromeClient = object : WebChromeClient() {
-            // prompt() الويب (إهداء الثواب) — من غيره بيرجع null في WebView.
+            override fun onJsConfirm(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: JsResult?
+            ): Boolean {
+                AlertDialog.Builder(this@MainActivity)
+                    .setMessage(message)
+                    .setPositiveButton("نعم") { _, _ -> result?.confirm() }
+                    .setNegativeButton("إلغاء") { _, _ -> result?.cancel() }
+                    .setOnCancelListener { result?.cancel() }
+                    .show()
+                return true
+            }
+
             override fun onJsPrompt(
                 view: WebView?, url: String?, message: String?,
                 defaultValue: String?, result: JsPromptResult?
@@ -209,8 +294,6 @@ class MainActivity : ComponentActivity() {
                 return true
             }
 
-            // زرار GPS جوه الويب بيطلب الموقع — المستخدم داس عليه بنفسه.
-            // لا يكفي منح WebView؛ لازم إذن موقع أندرويد نفسه أولاً.
             override fun onGeolocationPermissionsShowPrompt(
                 origin: String,
                 callback: GeolocationPermissions.Callback
@@ -255,7 +338,6 @@ class MainActivity : ComponentActivity() {
             pendingGeoOrigin = null
             pendingGeoCallback = null
             if (origin != null && callback != null) {
-                // عند الرفض الويب يعرض رسالة عربية ويرجع للمدينة المختارة.
                 callback.invoke(origin, granted, false)
             }
         }
@@ -275,7 +357,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** أول مرة بس: نطلب إذن المنبّه الدقيق (Android 12+) عشان الأذان يرن في وقته. */
     private fun promptExactAlarmIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -293,10 +374,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * Android 14+ بيمنع إذن الشاشة الكاملة افتراضياً لمعظم التطبيقات،
-     * فشاشة الأذان ما بتظهرش فوق القفل. ننبّه مرة واحدة لكل نسخة.
-     */
     private fun promptFullscreenIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
         try {
@@ -337,15 +414,13 @@ class MainActivity : ComponentActivity() {
                 }
                 .setNegativeButton(R.string.later, null)
                 .show()
-        } catch (e: Exception) {
-            // التنبيه اختياري — ما نعطّلش فتح التطبيق عشانه.
+        } catch (ignored: Exception) {
         }
     }
 
     companion object {
         const val EXTRA_OPEN_AZKAR = "open_azkar"
 
-        /** true طول ما التطبيق مفتوح قدام المستخدم — عشان ما يشتغلش أذانين فوق بعض. */
         @Volatile
         var isForeground: Boolean = false
 

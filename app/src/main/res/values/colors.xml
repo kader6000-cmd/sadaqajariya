@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Gold + deep navy, matching the web app / launcher icon. -->
-    <color name="gold">#C9A227</color>
-    <color name="gold_light">#E3C766</color>
-    <color name="navy">#0D1121</color>
-    <color name="navy_light">#171E33</color>
-    <color name="launcher_background">#0D1121</color>
-    <color name="surface_dark">#12172A</color>
-    <color name="text_on_dark">#F2EFE6</color>
-    <color name="text_muted_dark">#A8AEBF</color>
+    <!-- Gold + deep mosque navy, matching the web app / launcher icon. -->
+    <color name="gold">#DCA94B</color>
+    <color name="gold_light">#ECC674</color>
+    <color name="navy">#0F1629</color>
+    <color name="navy_light">#17213B</color>
+    <color name="launcher_background">#0F1629</color>
+    <color name="surface_dark">#17213B</color>
+    <color name="text_on_dark">#F4ECDC</color>
+    <color name="text_muted_dark">#BFB5A0</color>
 </resources>

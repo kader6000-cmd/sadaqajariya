@@ -1,64 +1,85 @@
 /* =========================================================
-   صدقة جارية — نظام الألوان والثيمات المستلهم من التصميم
+   صدقة جارية — نظام الألوان والثيمات (v4.0)
+   تصميم هادئ وقور: ورق المصحف الدافئ، ليالي المساجد، والذهب العتيق
    ========================================================= */
 :root {
-  --bg-parchment: #FBF4E4;
-  --bg-parchment-2: #F3E6CE;
-  --surface: #FFFDF8;
-  --surface-soft: #F8F0DF;
-  --border-gold: rgba(138, 95, 22, 0.18);
-  --gold-main: #C69335;
-  --gold-dark: #8A5F16;
-  --gold-light: #F3DFB1;
-  --text-primary: #2D1F14;
-  --text-secondary: #66523F;
-  --text-muted: #7D6A55;
+  --bg-outer: #EAE0CE;
+  --bg-parchment: #FAF4E8;
+  --bg-parchment-2: #F1E5CF;
+  --surface: #FFFDF9;
+  --surface-elevated: #FFFFFF;
+  --surface-soft: #F6EDE0;
+  --border-gold: rgba(145, 102, 28, 0.16);
+  --border-gold-strong: rgba(145, 102, 28, 0.34);
 
-  /* Night theme (Tasbih & Sleep Azkar) */
-  --night-top: #121830;
-  --night-mid: #1F2A4D;
-  --night-bot: #2D3B66;
+  --gold-main: #C49133;
+  --gold-bright: #D9AA4E;
+  --gold-dark: #7D5411;
+  --gold-light: #F2DFB4;
+  --gold-glow: rgba(196, 145, 51, 0.24);
 
-  /* Peach theme (Duas) */
-  --peach-top: #FBF1E6;
-  --peach-mid: #F7D8C2;
-  --peach-bot: #EAC6AE;
+  --emerald: #1F6F5C;
+  --emerald-soft: rgba(31, 111, 92, 0.12);
+
+  --text-primary: #241910;
+  --text-secondary: #5D4B3A;
+  --text-muted: #826E5B;
+
+  /* Night theme (Tasbih, Hero & Sleep Azkar) */
+  --night-top: #0E1528;
+  --night-mid: #172342;
+  --night-bot: #22335D;
+
+  /* Peach / Parchment warm theme (Duas) */
+  --peach-top: #FBF2E6;
+  --peach-mid: #F5DCC5;
+  --peach-bot: #EAD0B8;
 
   /* Tajweed Colors */
-  --tj-ikhfa: #D96B27;
-  --tj-idgham: #8A4FB8;
-  --tj-qalqalah: #25847C;
-  --tj-madd: #C43B4B;
-  --tj-ghunnah: #2E8B57;
-  --tj-hamza: #7A828E;
+  --tj-ikhfa: #D1621F;
+  --tj-idgham: #7D46A8;
+  --tj-qalqalah: #1D7C74;
+  --tj-madd: #BC3445;
+  --tj-ghunnah: #257F4E;
+  --tj-hamza: #737C88;
 
-  --radius-xl: 16px;
+  --radius-xl: 18px;
   --radius-lg: 14px;
   --radius-md: 12px;
-  --shadow-soft: 0 1px 2px rgba(45, 31, 20, 0.05);
-  --shadow-nav: 0 8px 24px rgba(45, 31, 20, 0.10);
+  --radius-sm: 10px;
+
+  --shadow-soft: 0 2px 8px rgba(45, 31, 20, 0.05), 0 1px 2px rgba(45, 31, 20, 0.04);
+  --shadow-card-hover: 0 10px 24px rgba(105, 72, 22, 0.11);
+  --shadow-nav: 0 10px 28px rgba(36, 25, 16, 0.12);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --bottom-nav-space: calc(96px + var(--safe-bottom));
+  --mini-player-space: 78px;
 }
 
-/* Pastel Feature Cards (Home) */
-.card-mint {
+/* Feature Card Subtle Accents */
+.card-mint,
+.card-rose,
+.card-honey,
+.card-royal,
+.card-gold-soft {
   background: var(--surface);
   border: 1px solid var(--border-gold);
 }
-.card-rose {
-  background: var(--surface);
-  border: 1px solid var(--border-gold);
-}
-.card-honey {
-  background: var(--surface);
-  border: 1px solid var(--border-gold);
+.card-gold-soft {
+  border-color: var(--border-gold-strong);
 }
 .card-night {
-  background: #1B274C;
-  color: #FFFDF8;
-  border: 1px solid rgba(243, 223, 177, 0.18);
+  background: #172342;
+  color: #FFFDF9;
+  border: 1px solid rgba(242, 223, 180, 0.2);
 }
 .card-night .card-sub {
-  color: rgba(255, 253, 248, 0.78);
+  color: rgba(255, 253, 249, 0.78);
 }
 
 /* Tajweed Highlight Classes */
@@ -69,54 +90,51 @@
 .tj-ghunnah { color: var(--tj-ghunnah); font-weight: 600; }
 .tj-hamza { color: var(--tj-hamza); }
 
-/* ============ الوضع الليلي (v2.1) ============ */
+/* ============ الوضع الليلي (Mosque Midnight) ============ */
 html.dark {
-  --bg-parchment: #121830;
-  --bg-parchment-2: #0D1327;
-  --surface: #1B2440;
-  --surface-soft: #232E52;
-  --border-gold: rgba(214, 178, 94, 0.20);
-  --gold-main: #D9A94F;
-  --gold-dark: #EBCB85;
-  --gold-light: #6E5A22;
-  --text-primary: #F5EDDD;
-  --text-secondary: #C6BBA2;
-  --text-muted: #97897A;
+  --bg-outer: #090E1C;
+  --bg-parchment: #0F1629;
+  --bg-parchment-2: #0B1121;
+  --surface: #17213B;
+  --surface-elevated: #1D2948;
+  --surface-soft: #1F2B4B;
+  --border-gold: rgba(226, 190, 108, 0.16);
+  --border-gold-strong: rgba(226, 190, 108, 0.34);
 
-  /* Tajweed Colors — brightened for dark background */
-  --tj-ikhfa: #F09A52;
-  --tj-idgham: #BE93E8;
-  --tj-qalqalah: #5CC8B8;
-  --tj-madd: #F0808C;
-  --tj-ghunnah: #7CCB92;
-  --tj-hamza: #B9C2CE;
+  --gold-main: #DCA94B;
+  --gold-bright: #ECC674;
+  --gold-dark: #EDD08B;
+  --gold-light: #5F4C1E;
+  --gold-glow: rgba(220, 169, 75, 0.18);
 
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-nav: 0 8px 24px rgba(0, 0, 0, 0.38);
+  --emerald: #3FB89A;
+  --emerald-soft: rgba(63, 184, 154, 0.16);
+
+  --text-primary: #F4ECDC;
+  --text-secondary: #BFB5A0;
+  --text-muted: #8E8577;
+
+  /* Tajweed Colors — legible on deep navy */
+  --tj-ikhfa: #F29C54;
+  --tj-idgham: #C296EB;
+  --tj-qalqalah: #5ED0BF;
+  --tj-madd: #F2828E;
+  --tj-ghunnah: #7ED096;
+  --tj-hamza: #B5C0CE;
+
+  --shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.30);
+  --shadow-card-hover: 0 12px 26px rgba(0, 0, 0, 0.42);
+  --shadow-nav: 0 10px 30px rgba(0, 0, 0, 0.48);
 }
 
-/* Pastel Feature Cards — dark variants */
-html.dark .card-mint {
-  background: var(--surface);
-  border-color: var(--border-gold);
-}
-html.dark .card-rose {
-  background: var(--surface);
-  border-color: var(--border-gold);
-}
-html.dark .card-honey {
-  background: var(--surface);
-  border-color: var(--border-gold);
-}
 html.dark .card-night {
-  background: #131A33;
+  background: #121A32;
 }
 
-/* Duas peach modal — dark warm variant in night mode */
 html.dark .story-modal.theme-peach {
-  background: #1B2440;
-  color: #F5EDDD;
+  background: linear-gradient(180deg, #161F38 0%, #1C2745 100%);
+  color: #F4ECDC;
 }
 html.dark .story-modal.theme-peach .story-seg.done {
-  background: #EBCB85;
+  background: #ECC674;
 }

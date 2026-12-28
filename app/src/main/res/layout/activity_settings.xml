@@ -4,7 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/navy"
-    android:padding="20dp">
+    android:clipToPadding="false"
+    android:padding="18dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,449 +16,559 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/settings_title"
-            android:textColor="@color/gold"
-            android:textSize="22sp"
+            android:textColor="@color/gold_light"
+            android:textSize="23sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:text="@string/settings_subtitle"
             android:textColor="@color/text_muted_dark"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/next_prayer_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_card"
-            android:padding="14dp"
+            android:padding="15dp"
             android:text="@string/next_prayer_none"
-            android:textColor="@color/text_on_dark"
-            android:textSize="16sp" />
-
-        <Switch
-            android:id="@+id/switch_master"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/adhan_master"
-            android:textColor="@color/text_on_dark"
-            android:textSize="18sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/adhan_master_desc"
-            android:textColor="@color/text_muted_dark"
-            android:textSize="13sp" />
-
-        <Switch
-            android:id="@+id/switch_fajr"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/prayer_fajr"
-            android:textColor="@color/text_on_dark"
-            android:textSize="17sp" />
-
-        <Switch
-            android:id="@+id/switch_dhuhr"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/prayer_dhuhr"
-            android:textColor="@color/text_on_dark"
-            android:textSize="17sp" />
-
-        <Switch
-            android:id="@+id/switch_asr"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/prayer_asr"
-            android:textColor="@color/text_on_dark"
-            android:textSize="17sp" />
-
-        <Switch
-            android:id="@+id/switch_maghrib"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/prayer_maghrib"
-            android:textColor="@color/text_on_dark"
-            android:textSize="17sp" />
-
-        <Switch
-            android:id="@+id/switch_isha"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/prayer_isha"
-            android:textColor="@color/text_on_dark"
-            android:textSize="17sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/pre_adhan_label"
-            android:textColor="@color/gold"
+            android:textColor="@color/gold_light"
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <Spinner
-            android:id="@+id/pre_adhan_spinner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_card"
-            android:padding="8dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/adhan_voice_label"
-            android:textColor="@color/gold"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/adhan_voice_spinner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_card"
-            android:padding="8dp" />
-
-        <Switch
-            android:id="@+id/switch_fajr_custom"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/fajr_custom_adhan_switch"
-            android:textColor="@color/text_on_dark"
-            android:textSize="16sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/azkar_reminders_label"
-            android:textColor="@color/gold"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <Switch
-            android:id="@+id/switch_azkar_morning"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/azkar_morning_switch"
-            android:textColor="@color/text_on_dark"
-            android:textSize="17sp" />
-
-        <Button
-            android:id="@+id/btn_azkar_morning_time"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/azkar_morning_time_fmt" />
-
-        <Switch
-            android:id="@+id/switch_azkar_evening"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/azkar_evening_switch"
-            android:textColor="@color/text_on_dark"
-            android:textSize="17sp" />
-
-        <Switch
-            android:id="@+id/switch_periodic_azkar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/periodic_azkar_switch"
-            android:textColor="@color/text_on_dark"
-            android:textSize="16sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="@string/periodic_interval_label"
-            android:textColor="@color/gold"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/periodic_interval_spinner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_card"
-            android:padding="8dp" />
-
-        <Switch
-            android:id="@+id/switch_quiet_hours"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/quiet_hours_switch"
-            android:textColor="@color/text_on_dark"
-            android:textSize="15sp" />
-
+        <!-- بطاقة منبّه الصلوات الخمس -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:orientation="horizontal">
-            <Button
-                android:id="@+id/btn_quiet_start"
-                android:layout_width="0dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <Switch
+                android:id="@+id/switch_master"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/quiet_start_fmt"
-                android:textSize="13sp" />
-            <Button
-                android:id="@+id/btn_quiet_end"
-                android:layout_width="0dp"
+                android:text="@string/adhan_master"
+                android:textColor="@color/gold_light"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:text="@string/quiet_end_fmt"
+                android:layout_marginTop="4dp"
+                android:text="@string/adhan_master_desc"
+                android:textColor="@color/text_muted_dark"
                 android:textSize="13sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="10dp"
+                android:background="#26DCA94B" />
+
+            <Switch
+                android:id="@+id/switch_fajr"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingVertical="4dp"
+                android:text="@string/prayer_fajr"
+                android:textColor="@color/text_on_dark"
+                android:textSize="16sp" />
+
+            <Switch
+                android:id="@+id/switch_dhuhr"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingVertical="4dp"
+                android:text="@string/prayer_dhuhr"
+                android:textColor="@color/text_on_dark"
+                android:textSize="16sp" />
+
+            <Switch
+                android:id="@+id/switch_asr"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingVertical="4dp"
+                android:text="@string/prayer_asr"
+                android:textColor="@color/text_on_dark"
+                android:textSize="16sp" />
+
+            <Switch
+                android:id="@+id/switch_maghrib"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingVertical="4dp"
+                android:text="@string/prayer_maghrib"
+                android:textColor="@color/text_on_dark"
+                android:textSize="16sp" />
+
+            <Switch
+                android:id="@+id/switch_isha"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingVertical="4dp"
+                android:text="@string/prayer_isha"
+                android:textColor="@color/text_on_dark"
+                android:textSize="16sp" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btn_azkar_evening_time"
+        <!-- بطاقة صوت الأذان والتنبيه القبلي -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/azkar_evening_time_fmt" />
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/pre_adhan_label"
+                android:textColor="@color/gold_light"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/pre_adhan_spinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_outline_button"
+                android:padding="8dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/adhan_voice_label"
+                android:textColor="@color/gold_light"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/adhan_voice_spinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_outline_button"
+                android:padding="8dp" />
+
+            <Switch
+                android:id="@+id/switch_fajr_custom"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/fajr_custom_adhan_switch"
+                android:textColor="@color/text_on_dark"
+                android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_test_adhan"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_gold_button"
+                    android:text="@string/test_adhan"
+                    android:textColor="@color/navy"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_stop_adhan"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_outline_button"
+                    android:text="@string/stop_adhan"
+                    android:textColor="@color/gold_light"
+                    android:textSize="15sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- بطاقة تذكيرات الأذكار -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/azkar_reminders_label"
+                android:textColor="@color/gold_light"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <Switch
+                android:id="@+id/switch_azkar_morning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/azkar_morning_switch"
+                android:textColor="@color/text_on_dark"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btn_azkar_morning_time"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_outline_button"
+                android:text="@string/azkar_morning_time_fmt"
+                android:textColor="@color/text_on_dark"
+                android:textSize="14sp" />
+
+            <Switch
+                android:id="@+id/switch_azkar_evening"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/azkar_evening_switch"
+                android:textColor="@color/text_on_dark"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btn_azkar_evening_time"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_outline_button"
+                android:text="@string/azkar_evening_time_fmt"
+                android:textColor="@color/text_on_dark"
+                android:textSize="14sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="10dp"
+                android:background="#26DCA94B" />
+
+            <Switch
+                android:id="@+id/switch_periodic_azkar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/periodic_azkar_switch"
+                android:textColor="@color/text_on_dark"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/periodic_interval_label"
+                android:textColor="@color/gold_light"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/periodic_interval_spinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_outline_button"
+                android:padding="8dp" />
+
+            <Switch
+                android:id="@+id/switch_quiet_hours"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/quiet_hours_switch"
+                android:textColor="@color/text_on_dark"
+                android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btn_quiet_start"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_outline_button"
+                    android:text="@string/quiet_start_fmt"
+                    android:textColor="@color/text_on_dark"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btn_quiet_end"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_outline_button"
+                    android:text="@string/quiet_end_fmt"
+                    android:textColor="@color/text_on_dark"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- بطاقة الموقع والمدينة -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/auto_location_label"
+                android:textColor="@color/gold_light"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/auto_location_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/text_on_dark"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btn_auto_location"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_gold_button"
+                android:text="@string/auto_location_button"
+                android:textColor="@color/navy"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/city_label"
+                android:textColor="@color/gold_light"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/city_spinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_outline_button"
+                android:padding="8dp" />
+        </LinearLayout>
+
+        <!-- بطاقة الأذونات والنظام -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/exact_alarm_title"
+                android:textColor="@color/gold_light"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/exact_alarm_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_on_dark"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_exact_alarm"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_outline_button"
+                android:text="@string/exact_alarm_button"
+                android:textColor="@color/gold_light"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/notif_title"
+                android:textColor="@color/gold_light"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/notif_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_on_dark"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_notif"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_outline_button"
+                android:text="@string/notif_button"
+                android:textColor="@color/gold_light"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/location_title"
+                android:textColor="@color/gold_light"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/location_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_on_dark"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_location"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_outline_button"
+                android:text="@string/location_button"
+                android:textColor="@color/gold_light"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/fullscreen_title"
+                android:textColor="@color/gold_light"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/fullscreen_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_on_dark"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_fullscreen"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_outline_button"
+                android:text="@string/fullscreen_button"
+                android:textColor="@color/gold_light"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/auto_dnd_title"
+                android:textColor="@color/gold_light"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Switch
+                android:id="@+id/switch_auto_dnd"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/auto_dnd_switch"
+                android:textColor="@color/text_on_dark"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/dnd_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_on_dark"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_dnd_perm"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_outline_button"
+                android:text="@string/dnd_button"
+                android:textColor="@color/gold_light"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/battery_title"
+                android:textColor="@color/gold_light"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/battery_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_on_dark"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_battery_opt"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_outline_button"
+                android:text="@string/battery_button"
+                android:textColor="@color/gold_light"
+                android:textSize="14sp" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="24dp"
             android:background="@drawable/bg_card"
             android:padding="14dp"
             android:text="@string/widget_hint"
             android:textColor="@color/text_muted_dark"
-            android:textSize="14sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/auto_location_label"
-            android:textColor="@color/gold"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/auto_location_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/text_on_dark"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btn_auto_location"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/auto_location_button" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/city_label"
-            android:textColor="@color/gold"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/city_spinner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_card"
-            android:padding="8dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/exact_alarm_title"
-            android:textColor="@color/gold"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/exact_alarm_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/text_on_dark"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btn_exact_alarm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/exact_alarm_button" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/notif_title"
-            android:textColor="@color/gold"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/notif_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/text_on_dark"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btn_notif"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/notif_button" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/location_title"
-            android:textColor="@color/gold"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/location_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/text_on_dark"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btn_location"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/location_button" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/fullscreen_title"
-            android:textColor="@color/gold"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/fullscreen_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/text_on_dark"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btn_fullscreen"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/fullscreen_button" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/auto_dnd_title"
-            android:textColor="@color/gold"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <Switch
-            android:id="@+id/switch_auto_dnd"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/auto_dnd_switch"
-            android:textColor="@color/text_on_dark"
-            android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/dnd_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="@color/text_on_dark"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btn_dnd_perm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/dnd_button" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/battery_title"
-            android:textColor="@color/gold"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/battery_status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/text_on_dark"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btn_battery_opt"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/battery_button" />
-
-        <Button
-            android:id="@+id/btn_test_adhan"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="@string/test_adhan" />
-
-        <Button
-            android:id="@+id/btn_stop_adhan"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="24dp"
-            android:text="@string/stop_adhan" />
+            android:textSize="13sp" />
 
     </LinearLayout>
 </ScrollView>

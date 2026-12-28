@@ -79,8 +79,9 @@ window.BooksModule = (() => {
   function init() {
     renderCategories();
     renderList();
+    const deb = window.CacheModule ? window.CacheModule.debounce : (fn => fn);
     const input = document.getElementById('book-search');
-    if (input) input.addEventListener('input', renderList);
+    if (input) input.addEventListener('input', deb(renderList, 140));
   }
 
   return { init, setCategory, openBook, closeBook };

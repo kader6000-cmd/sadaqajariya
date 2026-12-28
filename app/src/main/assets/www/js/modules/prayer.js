@@ -6,10 +6,16 @@ window.PrayerModule = (() => {
   let compassAttached = false;
   let compassUsesAbsolute = false;
   let lastHeading = null;
-  let magneticDeclination = 0; // درجات؛ الموجب شرقاً. يُقدَّر محلياً أدناه.
+  let wasQiblaAligned = false;
+  let magneticDeclination = 0;
 
-  // --- الأذان داخل التطبيق (جديد في v2.2) ---
-  // يعمل فقط والتطبيق مفتوح؛ لا تنبيهات خلفية (لا خادم دفع).
+  // Performance state — prevents DOM thrashing every second
+  let lastRenderedNextKey = null;
+  let lastRenderedSig = '';
+  let lastCheckedMinute = -1;
+  let lastDateKey = '';
+
+  // --- الأذان داخل التطبيق ---
   let adhanEnabled = false;
   try { adhanEnabled = localStorage.getItem('sj_adhan_enabled') === '1'; } catch (e) {}
   let adhanAudio = null;
@@ -29,14 +35,19 @@ window.PrayerModule = (() => {
   }
   let rung = {};
   try { rung = JSON.parse(localStorage.getItem('sj_adhan_rung') || '{}'); } catch (e) {}
-  let currentReminder = null; // 'morning' | 'evening' | null
+  let currentReminder = null;
 
-  // --- منطق خالص (قابل للاختبار دون DOM) ---
+  // --- منطق خالص ---
   function toMins(hhmm) {
     if (!hhmm || typeof hhmm !== 'string') return -1;
-    const parts = hhmm.split(':').map(Number);
+    const clean = hhmm.split(' ')[0];
+    const parts = clean.split(':').map(Number);
     if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return -1;
     return parts[0] * 60 + parts[1];
+  }
+
+  function cleanTime(hhmm) {
+    return String(hhmm || '--:--').split(' ')[0];
   }
 
   function dateKey(d) {
@@ -44,7 +55,6 @@ window.PrayerModule = (() => {
     return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   }
 
-  // أي تذكير أذكار يناسب هذا الوقت؟ بعد الفجر → الصباح، وبعد العصر → المساء
   function pickReminder(nowMins, t) {
     if (!t) return null;
     const fajr = toMins(t.Fajr), dhuhr = toMins(t.Dhuhr), asr = toMins(t.Asr), isha = toMins(t.Isha);
@@ -53,7 +63,7 @@ window.PrayerModule = (() => {
     return null;
   }
 
-  // --- التاريخ الهجري وعدّاد رمضان (أم القرى عبر Intl) ---
+  // --- التاريخ الهجري وعدّاد رمضان ---
   function hijriParts(date) {
     const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
       day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC'
@@ -71,11 +81,9 @@ window.PrayerModule = (() => {
     return new Date(Date.UTC(year, monthIndex, day, 12, 0, 0));
   }
 
-  // أول يوم رمضان (1/9) للسنة الهجرية المطلوبة، بالبحث حول تقدير تقريبي.
   function ramadanStartUtc(hijriYear, fromDate) {
     const from = utcNoon(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
     const current = hijriParts(from);
-    // تقدير بالأيام القمرية ثم تصحيح بالبحث المباشر في تقويم أم القرى.
     let estimateDays = Math.round(((hijriYear - current.year) * 354.37) +
       ((9 - current.month) * 29.53) - (current.day - 1));
     let candidate = new Date(from.getTime() + estimateDays * 86400000);
@@ -103,13 +111,14 @@ window.PrayerModule = (() => {
   }
 
   function renderHomeDates() {
+    const now = new Date();
     const hijriEl = document.getElementById('home-hijri-date');
     const gregEl = document.getElementById('home-gregorian-date');
     try {
       if (gregEl) {
         gregEl.textContent = new Intl.DateTimeFormat('ar-EG', {
           weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-        }).format(new Date()) + ' م';
+        }).format(now) + ' م';
       }
     } catch (e) {}
     const ramadanEl = document.getElementById('home-ramadan-countdown');
@@ -117,17 +126,25 @@ window.PrayerModule = (() => {
       if (hijriEl) {
         hijriEl.textContent = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura', {
           weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-        }).format(new Date());
+        }).format(now);
       }
       if (ramadanEl) {
-        const c = ramadanCountdown(new Date());
+        const c = ramadanCountdown(now);
         ramadanEl.textContent = c.inRamadan
-          ? `🌙 رمضان مبارك ${c.hijriYear} هـ — تقبل الله منا ومنكم`
+          ? `🌙 رمضان مبارك ${c.hijriYear} هـ`
           : `🌙 باقي ${c.days} يوم على رمضان ${c.hijriYear} هـ`;
       }
     } catch (e) {
       if (ramadanEl) ramadanEl.textContent = '';
     }
+    updateQuickAzkarLabel(now);
+  }
+
+  function updateQuickAzkarLabel(now) {
+    const lbl = document.getElementById('quick-azkar-label');
+    if (!lbl) return;
+    const h = (now || new Date()).getHours();
+    lbl.textContent = (h >= 15 || h < 4) ? 'أذكار المساء' : 'أذكار الصباح';
   }
 
   const CITIES = [
@@ -164,26 +181,13 @@ window.PrayerModule = (() => {
     return (brng + 360) % 360;
   }
 
-  // تقدير تقريبي للانحراف المغناطيسي في مصر/الجزيرة والشام والمغرب.
-  // القيم صغيرة أصلاً (نحو 0–5 درجات في منطقة الاستخدام)؛ هذا تصحيح
-  // تقريبي لا ادعاء دقة مساحية، ويُعرض في الواجهة بوصفه تقريبياً.
-  // خارج المنطقة نترك التصحيح صفراً بدل اختراع قيمة.
   function estimateDeclination(lat, lng) {
     if (!(lat >= 12 && lat <= 37 && lng >= -17 && lng <= 60)) return 0;
-    // نقاط ارتكاز تقريبية للانحراف المغناطيسي (درجات، الموجب شرقاً)
-    // واستيفاء بعكس مربع المسافة بينها. تصحيح تقريبي فقط؛ البوصلة
-    // نفسها ومعايرتها أهم من كسر الدرجة هنا.
     const anchors = [
-      [34.02, -6.84, -1.0], // الرباط
-      [30.04, 31.24, 4.4],  // القاهرة
-      [31.20, 29.92, 4.6],  // الإسكندرية
-      [31.95, 35.93, 4.0],  // عمّان
-      [31.77, 35.21, 4.2],  // القدس
-      [21.42, 39.83, 3.0],  // مكة
-      [24.47, 39.61, 3.2],  // المدينة
-      [24.71, 46.68, 2.5],  // الرياض
-      [29.38, 47.98, 2.8],  // الكويت
-      [25.20, 55.27, 1.5]   // دبي
+      [34.02, -6.84, -1.0], [30.04, 31.24, 4.4], [31.20, 29.92, 4.6],
+      [31.95, 35.93, 4.0], [31.77, 35.21, 4.2], [21.42, 39.83, 3.0],
+      [24.47, 39.61, 3.2], [24.71, 46.68, 2.5], [29.38, 47.98, 2.8],
+      [25.20, 55.27, 1.5]
     ];
     let weightSum = 0;
     let valueSum = 0;
@@ -205,9 +209,19 @@ window.PrayerModule = (() => {
     return ((deg % 360) + 360) % 360;
   }
 
-  // heading مغناطيسي من الحساس -> heading حقيقي بعد تصحيح الانحراف.
   function trueHeading(magneticHeading) {
     return normalizeHeading(magneticHeading + magneticDeclination);
+  }
+
+  function prayerCacheKey(d, lat, lng) {
+    return `sj_prayer_${dateKey(d)}_${lat.toFixed(2)}_${lng.toFixed(2)}`;
+  }
+
+  function applyHijriLabel(hijri) {
+    const hijriEl = document.getElementById('hijri-date-label');
+    if (hijriEl && hijri) {
+      hijriEl.textContent = `${hijri.weekday.ar}، ${hijri.day} ${hijri.month.ar} ${hijri.year} هـ`;
+    }
   }
 
   async function fetchPrayerTimes() {
@@ -217,97 +231,139 @@ window.PrayerModule = (() => {
     updateCompassStatus();
     const locLabel = document.getElementById('prayer-city-label');
     if (locLabel) locLabel.textContent = coords.city;
+    const cityHero = document.getElementById('hero-city-name');
+    if (cityHero) cityHero.textContent = `${coords.city} ▾`;
 
+    const today = new Date();
+    lastDateKey = dateKey(today);
+    const cacheKey = prayerCacheKey(today, coords.lat, coords.lng);
+
+    // 1) عرض فوري من الكاش المحلي إن وُجد (أوفلاين وبلا وميض في WebView)
+    const cached = window.CacheModule && window.CacheModule.lsGet(cacheKey);
+    if (cached && cached.timings) {
+      timings = cached.timings;
+      if (cached.hijri) applyHijriLabel(cached.hijri);
+      renderTimings(true);
+    }
+
+    // 2) تحديث صامت من Aladhan API
     try {
-      const today = new Date();
       const dd = String(today.getDate()).padStart(2, '0');
       const mm = String(today.getMonth() + 1).padStart(2, '0');
       const yyyy = today.getFullYear();
       const res = await fetch(`https://api.aladhan.com/v1/timings/${dd}-${mm}-${yyyy}?latitude=${coords.lat}&longitude=${coords.lng}&method=5`);
+      if (!res.ok) throw new Error('aladhan failed');
       const json = await res.json();
       timings = json.data.timings;
-      const hijri = json.data.date.hijri;
-      const hijriEl = document.getElementById('hijri-date-label');
-      if (hijriEl && hijri) {
-        hijriEl.textContent = `${hijri.weekday.ar}، ${hijri.day} ${hijri.month.ar} ${hijri.year} هـ`;
+      const hijri = json.data.date && json.data.date.hijri;
+      if (hijri) applyHijriLabel(hijri);
+      if (window.CacheModule) {
+        window.CacheModule.lsSet(cacheKey, { timings, hijri }, 36 * 3600 * 1000);
       }
-      renderTimings();
+      renderTimings(true);
+      maybeShowAzkarReminder();
     } catch (e) {
-      // Fallback approximate Cairo timings
-      timings = { Fajr: '05:05', Sunrise: '06:35', Dhuhr: '11:55', Asr: '14:40', Maghrib: '17:02', Isha: '18:25' };
-      renderTimings();
-    }
-  }
-
-  function renderTimings() {
-    if (!timings) return;
-    const listEl = document.getElementById('prayer-times-list');
-    const now = new Date();
-    const nowMins = now.getHours() * 60 + now.getMinutes();
-
-    let nextKey = 'Fajr';
-    let minDiff = Infinity;
-
-    const order = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-    order.forEach(k => {
-      const [h, m] = timings[k].split(':').map(Number);
-      const mins = h * 60 + m;
-      if (mins > nowMins && (mins - nowMins) < minDiff) {
-        minDiff = mins - nowMins;
-        nextKey = k;
+      if (!timings) {
+        timings = { Fajr: '05:05', Sunrise: '06:35', Dhuhr: '11:55', Asr: '14:40', Maghrib: '17:02', Isha: '18:25' };
+        renderTimings(true);
       }
-    });
-
-    if (listEl) {
-      listEl.innerHTML = order.map(k => `
-        <div class="prayer-row ${k === nextKey ? 'next' : ''}">
-          <span>${PRAYER_NAMES[k]}</span>
-          <span>${timings[k]}</span>
-        </div>
-      `).join('');
     }
-    updateCountdown(nextKey);
   }
 
+  function findNextAndPrev(now) {
+    const order = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    const nowSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    let nextIdx = 0;
+    let found = false;
+    for (let i = 0; i < order.length; i++) {
+      const mins = toMins(timings[order[i]]);
+      if (mins >= 0 && mins * 60 > nowSecs) {
+        nextIdx = i;
+        found = true;
+        break;
+      }
+    }
+    const nextKey = order[nextIdx];
+    const prevIdx = (nextIdx - 1 + order.length) % order.length;
+    const prevKey = order[prevIdx];
+    return { nextKey, prevKey, isTomorrow: !found };
+  }
 
-  function updateHomePrayerHero(nextKey, hh, mm, ss) {
+  function renderTimings(force) {
     if (!timings) return;
-    const nameEl = document.getElementById('hero-next-name');
-    const timeEl = document.getElementById('hero-next-time');
-    const cdEl = document.getElementById('hero-countdown');
-    const cityEl = document.getElementById('hero-city-name');
-    const stripEl = document.getElementById('hero-prayers-strip');
+    const now = new Date();
+    const { nextKey, prevKey, isTomorrow } = findNextAndPrev(now);
+    const sig = `${coords.city}|${cleanTime(timings.Fajr)}|${cleanTime(timings.Dhuhr)}|${cleanTime(timings.Asr)}|${cleanTime(timings.Maghrib)}|${cleanTime(timings.Isha)}`;
 
-    if (nameEl) nameEl.textContent = PRAYER_NAMES[nextKey] || 'الفجر';
-    if (timeEl) timeEl.textContent = timings[nextKey] || '--:--';
-    if (cdEl) cdEl.textContent = `${hh}:${mm}:${ss}`;
-    if (cityEl) cityEl.textContent = coords.city || 'القاهرة، مصر';
-    if (stripEl) {
-      const five = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-      stripEl.innerHTML = five.map(k => `
-        <div class="hp-item ${k === nextKey ? 'active' : ''}">
-          <span>${PRAYER_NAMES[k]}</span>
-          <strong>${timings[k] || '--:--'}</strong>
-        </div>
-      `).join('');
+    // إعادة بناء DOM للقوائم فقط عند تغير الصلاة القادمة أو المواقيت
+    if (force || nextKey !== lastRenderedNextKey || sig !== lastRenderedSig) {
+      lastRenderedNextKey = nextKey;
+      lastRenderedSig = sig;
+
+      const listEl = document.getElementById('prayer-times-list');
+      const order = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+      if (listEl) {
+        listEl.innerHTML = order.map(k => `
+          <div class="prayer-row ${k === nextKey ? 'next' : ''}">
+            <span>${PRAYER_NAMES[k]}</span>
+            <span>${cleanTime(timings[k])}</span>
+          </div>
+        `).join('');
+      }
+
+      const nameEl = document.getElementById('hero-next-name');
+      const timeEl = document.getElementById('hero-next-time');
+      const cityEl = document.getElementById('hero-city-name');
+      const stripEl = document.getElementById('hero-prayers-strip');
+
+      if (nameEl) nameEl.textContent = PRAYER_NAMES[nextKey] || 'الفجر';
+      if (timeEl) timeEl.textContent = cleanTime(timings[nextKey]);
+      if (cityEl) cityEl.textContent = `${coords.city || 'القاهرة، مصر'} ▾`;
+      if (stripEl) {
+        const five = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+        stripEl.innerHTML = five.map(k => `
+          <div class="hp-item ${k === nextKey ? 'active' : ''}">
+            <span>${PRAYER_NAMES[k]}</span>
+            <strong>${cleanTime(timings[k])}</strong>
+          </div>
+        `).join('');
+      }
     }
+
+    updateCountdownOnly(now, nextKey, prevKey, isTomorrow);
   }
 
-  function updateCountdown(nextKey) {
+  function updateCountdownOnly(now, nextKey, prevKey, isTomorrow) {
     if (!timings || !timings[nextKey]) return;
-    const now = new Date();
-    const [h, m] = timings[nextKey].split(':').map(Number);
-    const target = new Date();
-    target.setHours(h, m, 0, 0);
-    if (target <= now) target.setDate(target.getDate() + 1);
+    const nextMins = toMins(timings[nextKey]);
+    if (nextMins < 0) return;
+
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Math.floor(nextMins / 60), nextMins % 60, 0, 0);
+    if (isTomorrow || target <= now) target.setDate(target.getDate() + 1);
+
     const diff = Math.max(0, Math.floor((target - now) / 1000));
     const hh = String(Math.floor(diff / 3600)).padStart(2, '0');
     const mm = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
     const ss = String(diff % 60).padStart(2, '0');
 
+    const cdEl = document.getElementById('hero-countdown');
+    if (cdEl) cdEl.textContent = `${hh}:${mm}:${ss}`;
     const pill = document.getElementById('home-countdown-text');
     if (pill) pill.textContent = `${PRAYER_NAMES[nextKey]} ${hh}:${mm}:${ss}`;
-    updateHomePrayerHero(nextKey, hh, mm, ss);
+
+    // شريط التقدم بين الصلاة السابقة والقادمة
+    const progEl = document.getElementById('hero-prayer-progress');
+    if (progEl && timings[prevKey]) {
+      const prevMins = toMins(timings[prevKey]);
+      if (prevMins >= 0) {
+        const prevDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Math.floor(prevMins / 60), prevMins % 60, 0, 0);
+        if (prevDate > now) prevDate.setDate(prevDate.getDate() - 1);
+        const totalSpan = Math.max(60, (target - prevDate) / 1000);
+        const elapsed = Math.max(0, (now - prevDate) / 1000);
+        const pct = Math.min(100, Math.max(2, (elapsed / totalSpan) * 100));
+        progEl.style.width = `${pct.toFixed(1)}%`;
+      }
+    }
   }
 
   // ================= الأذان =================
@@ -353,7 +409,7 @@ window.PrayerModule = (() => {
   function updateAdhanUI() {
     const playing = adhanAudio && !adhanAudio.paused && !adhanAudio.ended;
     const stopBtn = document.getElementById('adhan-stop-btn');
-    if (stopBtn) stopBtn.style.display = playing ? 'inline-block' : 'none';
+    if (stopBtn) stopBtn.style.display = playing ? 'inline-flex' : 'none';
     const fb = document.getElementById('adhan-play-fallback');
     if (fb && playing) fb.style.display = 'none';
   }
@@ -363,7 +419,6 @@ window.PrayerModule = (() => {
     if (fb) fb.style.display = 'block';
   }
 
-  // تشغيل الأذان؛ إن منع المتصفح التشغيل التلقائي نعرض زراً يدوياً بدلاً من الفشل الصامت
   function playAdhan() {
     const audio = getAdhanAudio();
     const p = audio.play();
@@ -373,9 +428,7 @@ window.PrayerModule = (() => {
     updateAdhanUI();
   }
 
-  function playAdhanFromFallback() {
-    playAdhan();
-  }
+  function playAdhanFromFallback() { playAdhan(); }
 
   function stopAdhan() {
     if (adhanAudio) {
@@ -385,9 +438,7 @@ window.PrayerModule = (() => {
     updateAdhanUI();
   }
 
-  function testAdhan() {
-    playAdhan();
-  }
+  function testAdhan() { playAdhan(); }
 
   function notifyPrayer(key) {
     if (!('Notification' in window)) return;
@@ -428,9 +479,9 @@ window.PrayerModule = (() => {
       if (!adhanEnabled) {
         status.textContent = 'التنبيه متوقف — فعّله ليُشغَّل الأذان تلقائياً عند دخول وقت الصلاة والتطبيق مفتوح.';
       } else if ('Notification' in window && Notification.permission === 'denied') {
-        status.textContent = 'التنبيه مفعّل — سيُشغَّل صوت الأذان عند وقت الصلاة (إشعارات النظام مرفوضة من المتصفح).';
+        status.textContent = 'التنبيه مفعّل — سيُشغَّل صوت الأذان عند وقت الصلاة (إشعارات النظام مرفوضة).';
       } else {
-        status.textContent = `التنبيه مفعّل ✓ — سيُشغَّل الأذان (${adhanVoiceById(adhanVoiceId).name}) مع إشعار عند دخول وقت الصلاة والتطبيق مفتوح.`;
+        status.textContent = `التنبيه مفعّل ✓ — (${adhanVoiceById(adhanVoiceId).name}).`;
       }
     }
   }
@@ -445,7 +496,6 @@ window.PrayerModule = (() => {
   }
 
   // ================= تذكير أذكار الصباح والمساء =================
-  // بطاقة لطيفة داخل التطبيق فقط (لا دفع ولا تنبيه خلفي) — مرة واحدة لكل فترة في اليوم.
   function maybeShowAzkarReminder() {
     const card = document.getElementById('azkar-reminder');
     if (!card || !timings) return;
@@ -496,12 +546,12 @@ window.PrayerModule = (() => {
 
   function updateCompassStatus() {
     if (!compassAttached) {
-      setCompassStatus(`زاوية القبلة محسوبة ${locationSourceText()}. اضغط «تحديد موقعي وتفعيل البوصلة» لتدوير البوصلة مع الهاتف.`);
+      setCompassStatus(`زاوية القبلة محسوبة ${locationSourceText()}. اضغط «تفعيل البوصلة» لتدوير البوصلة مع الهاتف.`);
       return;
     }
     const kind = compassUsesAbsolute ? 'بوصلة مطلقة' : 'بوصلة الجهاز';
     const decl = magneticDeclination
-      ? `، مع تصحيح تقريبي للانحراف المغناطيسي ${magneticDeclination.toFixed(1)}°`
+      ? `، بتصحيح انحراف ${magneticDeclination.toFixed(1)}°`
       : '';
     setCompassStatus(`البوصلة مفعّلة (${kind}) والقبلة محسوبة ${locationSourceText()}${decl}.`);
   }
@@ -510,10 +560,23 @@ window.PrayerModule = (() => {
     const dial = document.getElementById('compass-dial');
     const needle = document.getElementById('qibla-needle');
     const degEl = document.getElementById('qibla-degree-text');
+    const badgeEl = document.getElementById('qibla-aligned-badge');
     if (dial) dial.style.transform = `rotate(${-deviceHeading}deg)`;
     if (needle) needle.style.transform = `rotate(${qiblaAngle}deg)`;
     if (degEl) {
-      degEl.textContent = `زاوية القبلة: ${qiblaAngle.toFixed(1)}° من الشمال الحقيقي — ${locationSourceText()}`;
+      degEl.textContent = `زاوية القبلة: ${qiblaAngle.toFixed(1)}° من الشمال — ${locationSourceText()}`;
+    }
+
+    // تنبيه بصري واهتزاز لطيف عند التطابق مع اتجاه القبلة (±6 درجات)
+    if (compassAttached && lastHeading !== null) {
+      const diff = Math.abs((((qiblaAngle - deviceHeading) + 540) % 360) - 180);
+      const aligned = diff <= 6;
+      if (dial) dial.classList.toggle('qibla-aligned', aligned);
+      if (badgeEl) badgeEl.classList.toggle('visible', aligned);
+      if (aligned && !wasQiblaAligned && navigator.vibrate) {
+        navigator.vibrate(25);
+      }
+      wasQiblaAligned = aligned;
     }
   }
 
@@ -522,8 +585,6 @@ window.PrayerModule = (() => {
       return e.webkitCompassHeading;
     }
     if (typeof e.alpha === 'number' && Number.isFinite(e.alpha)) {
-      // alpha يقاس عكس اتجاه عقارب الساعة من الشمال؛ heading = 360 - alpha.
-      // تعويض اتجاه الشاشة عند تدوير الهاتف.
       const screenAngle = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number')
         ? window.screen.orientation.angle
         : (typeof window.orientation === 'number' ? window.orientation : 0);
@@ -544,9 +605,6 @@ window.PrayerModule = (() => {
       updateCompassStatus();
       return;
     }
-    // نفضّل الحدث المطلق (مرجع أرضي ثابت) ونرجع للعادي عند غيابه.
-    // بعض المتصفحات تعرّف الاسم دون إرسال أحداث؛ لذلك نسجل الاثنين
-    // ونعطي الأولوية للمطلق عند وصوله، دون ازدواج مؤثر في التدوير.
     let absoluteSeen = false;
     window.addEventListener('deviceorientationabsolute', (e) => {
       absoluteSeen = true;
@@ -555,7 +613,6 @@ window.PrayerModule = (() => {
     });
     window.addEventListener('deviceorientation', (e) => {
       if (absoluteSeen) return;
-      // في iOS يكون webkitCompassHeading بوصلة حقيقية المرجع مغناطيسياً.
       compassUsesAbsolute = !!(e && e.absolute);
       onOrientation(e);
     });
@@ -564,21 +621,19 @@ window.PrayerModule = (() => {
   }
 
   function requestCompass() {
-    // طلب المستخدم: الموقع أولاً ثم البوصلة. نبدأ الاثنين من نفس الضغطة
-    // حتى لا يضيع إذن حساسات iOS الذي يحتاج إيماءة مستخدم.
     detectGPS();
     if (typeof DeviceOrientationEvent !== 'undefined' &&
         typeof DeviceOrientationEvent.requestPermission === 'function') {
       DeviceOrientationEvent.requestPermission().then(state => {
         if (state === 'granted') attachOrientation();
-        else setCompassStatus('تم رفض إذن البوصلة — الزاوية المعروضة محسوبة من الموقع، ويمكنك الاتجاه بها يدوياً أو تفعيل الإذن من إعدادات المتصفح.');
+        else setCompassStatus('تم رفض إذن البوصلة — الزاوية المعروضة محسوبة من الموقع.');
       }).catch(() => {
-        setCompassStatus('تعذّر تفعيل البوصلة على هذا الجهاز — الزاوية المعروضة محسوبة من الموقع ويمكنك الاتجاه بها يدوياً.');
+        setCompassStatus('تعذّر تفعيل البوصلة على هذا الجهاز — الزاوية المعروضة محسوبة من الموقع.');
       });
     } else if ('DeviceOrientationEvent' in window) {
       attachOrientation();
     } else {
-      setCompassStatus('هذا الجهاز/المتصفح لا يوفر بوصلة — الزاوية المعروضة محسوبة من الموقع ويمكنك الاتجاه بها يدوياً.');
+      setCompassStatus('هذا الجهاز لا يوفر حساس بوصلة — الزاوية المعروضة محسوبة من الموقع.');
     }
   }
 
@@ -590,7 +645,7 @@ window.PrayerModule = (() => {
   function detectGPS() {
     if (!navigator.geolocation) {
       locationSource = 'city';
-      setGpsStatus('المتصفح لا يدعم تحديد الموقع — القبلة والمواقيت محسوبة من المدينة المختارة، ويمكنك تغييرها من القائمة.');
+      setGpsStatus('المتصفح لا يدعم تحديد الموقع — المواقيت محسوبة من المدينة المختارة.');
       updateQiblaUI(lastHeading || 0);
       updateCompassStatus();
       return;
@@ -600,15 +655,15 @@ window.PrayerModule = (() => {
       coords = { lat: pos.coords.latitude, lng: pos.coords.longitude, city: 'موقعك الحالي (GPS)' };
       locationSource = 'gps';
       const accuracy = pos.coords && Number.isFinite(pos.coords.accuracy)
-        ? ` (دقة تقريبية ±${Math.round(pos.coords.accuracy)} متر)`
+        ? ` (دقة ±${Math.round(pos.coords.accuracy)}م)`
         : '';
       setGpsStatus(`تم تحديد موقعك ✓${accuracy} — المواقيت وزاوية القبلة الآن من موقعك الفعلي.`);
       fetchPrayerTimes();
     }, (err) => {
       locationSource = 'city';
-      let msg = `تعذّر تحديد الموقع — القبلة والمواقيت محسوبة من المدينة المختارة (${coords.city}). تأكد من تفعيل خدمة الموقع والسماح للتطبيق، أو اختر مدينتك من القائمة.`;
-      if (err && err.code === 1) msg = `تم رفض إذن الموقع — القبلة والمواقيت محسوبة من المدينة المختارة (${coords.city}). فعّل إذن الموقع للتطبيق من إعدادات الهاتف، أو اختر مدينتك من القائمة.`;
-      else if (err && err.code === 3) msg = `انتهت مهلة تحديد الموقع — القبلة والمواقيت محسوبة من المدينة المختارة (${coords.city}). حاول مرة أخرى أو اختر مدينتك من القائمة.`;
+      let msg = `تعذّر تحديد الموقع — المواقيت محسوبة من المدينة المختارة (${coords.city}).`;
+      if (err && err.code === 1) msg = `تم رفض إذن الموقع — المواقيت محسوبة من المدينة المختارة (${coords.city}).`;
+      else if (err && err.code === 3) msg = `انتهت مهلة تحديد الموقع — المواقيت محسوبة من المدينة المختارة (${coords.city}).`;
       setGpsStatus(msg);
       qiblaAngle = calcQibla(coords.lat, coords.lng);
       magneticDeclination = estimateDeclination(coords.lat, coords.lng);
@@ -621,8 +676,27 @@ window.PrayerModule = (() => {
     coords = CITIES[Number(idx)] || CITIES[0];
     locationSource = 'city';
     try { localStorage.setItem('sj_city_index', String(Number(idx) || 0)); } catch (e) {}
-    setGpsStatus(`المواقيت والقبلة محسوبة من المدينة المختارة (${coords.city}) — اضغط «موقعي» للحساب من GPS.`);
+    setGpsStatus(`المواقيت والقبلة محسوبة من المدينة المختارة (${coords.city}).`);
     fetchPrayerTimes();
+  }
+
+  function tick() {
+    if (document.hidden || !timings) return;
+    const now = new Date();
+    const curDate = dateKey(now);
+    if (lastDateKey && curDate !== lastDateKey) {
+      renderHomeDates();
+      fetchPrayerTimes();
+      return;
+    }
+    renderTimings(false);
+    const curMin = now.getHours() * 60 + now.getMinutes();
+    if (curMin !== lastCheckedMinute) {
+      lastCheckedMinute = curMin;
+      renderHomeDates();
+      checkAdhan();
+      maybeShowAzkarReminder();
+    }
   }
 
   function init() {
@@ -641,14 +715,11 @@ window.PrayerModule = (() => {
     updateAdhanSettingsUI();
     renderHomeDates();
     fetchPrayerTimes();
-    setInterval(() => {
-      if (new Date().getSeconds() === 0) renderHomeDates();
-      if (timings) {
-        renderTimings();
-        checkAdhan();
-        maybeShowAzkarReminder();
-      }
-    }, 1000);
+
+    setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) tick();
+    });
   }
 
   return { init, detectGPS, requestCompass, updateQiblaUI, toggleAdhan, testAdhan, stopAdhan, playAdhanFromFallback, setAdhanVoice, dismissAzkarReminder, openReminderAzkar, toMins, pickReminder, calcQibla, estimateDeclination, trueHeading, hijriParts, ramadanCountdown, renderHomeDates, adhanVoiceById, ADHAN_VOICES };

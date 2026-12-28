@@ -1,5 +1,4 @@
 // رابط تحميل تطبيق أندرويد — مكان واحد فقط لتحديثه.
-// يشير إلى أحدث إصدار على GitHub Releases؛ يعمل فور إنشاء أول إصدار.
 const APK_DOWNLOAD_URL = 'https://github.com/kader6000-cmd/sadaqajariya/releases/latest/download/sadaqa-jariya.apk';
 window.APK_DOWNLOAD_URL = APK_DOWNLOAD_URL;
 const WEB_APP_URL = 'https://kader6000-cmd.github.io/sadaqa-jariya/';
@@ -9,6 +8,7 @@ window.App = (() => {
   let currentStoryKey = 'sleep';
   let currentStoryIdx = 0;
   let currentTapCount = 0;
+  let storyCompleted = false;
   let swipeStart = null;
   let suppressClickUntil = 0;
 
@@ -18,7 +18,6 @@ window.App = (() => {
       try { history.pushState({ view: viewId }, '', '#' + viewId); } catch (e) {}
     }
     currentView = viewId;
-    // مغادرة المصحف توقف تلاوة السورة؛ الإذاعة المباشرة تستمر عمداً.
     if (viewId !== 'quran' && window.QuranModule) window.QuranModule.stopSurahAudio();
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     const target = document.getElementById(`view-${viewId}`);
@@ -31,9 +30,8 @@ window.App = (() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  // زر الرجوع في الهاتف: يرجع للصفحة السابقة بدل الخروج من التطبيق
   window.addEventListener('popstate', (e) => {
-    const modal = document.querySelector('.story-modal.open');
+    const modal = document.querySelector('.story-modal.open, .book-modal.open');
     if (modal) { modal.classList.remove('open'); return; }
     const view = (e.state && e.state.view) || 'home';
     navigate(view, true);
@@ -48,20 +46,33 @@ window.App = (() => {
     }, 150);
   }
 
+  function openNativeSettings() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.openSettings === 'function') {
+      window.AndroidBridge.openSettings();
+    }
+  }
+
+  function openTimeAzkar() {
+    const h = new Date().getHours();
+    openAzkar((h >= 15 || h < 4) ? 'evening' : 'morning');
+  }
+
   // قصص الأنبياء
   function renderStories() {
     const list = document.getElementById('stories-list');
-    if (!list || !window.PROPHET_STORIES) return;
+    if (!list || !window.PROPHET_STORIES || list.dataset.rendered) return;
+    list.dataset.rendered = '1';
     list.innerHTML = window.PROPHET_STORIES.map((s, i) => `
       <div class="card" style="margin-bottom:10px;cursor:pointer;" onclick="App.openStory(${i})">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div style="font-weight:700;">${s.name}</div><span>‹</span>
+          <div style="font-weight:700;">${s.name}</div><span style="color:var(--gold-dark);">‹</span>
         </div>
         <div class="card-sub">${s.ref}</div>
       </div>`).join('');
   }
   function openStory(i) {
     const s = window.PROPHET_STORIES[i];
+    if (!s) return;
     document.getElementById('story-detail-name').textContent = s.name;
     document.getElementById('story-detail-ref').textContent = 'مواضع القصة: ' + s.ref;
     document.getElementById('story-detail-text').textContent = s.text;
@@ -82,11 +93,12 @@ window.App = (() => {
     }, 120);
   }
 
-  // Story-style Azkar & Duas Modal (Images 7 & 8)
+  // نافذة الأذكار والأدعية
   function openAzkar(key) {
     currentStoryKey = key;
     currentStoryIdx = 0;
     currentTapCount = 0;
+    storyCompleted = false;
     const data = window.AZKAR_DATA[key];
     if (!data) return;
     const modal = document.getElementById('story-modal');
@@ -96,18 +108,32 @@ window.App = (() => {
 
   function renderStorySlide(direction) {
     const data = window.AZKAR_DATA[currentStoryKey];
-    const item = data.items[currentStoryIdx];
-    document.getElementById('story-title').textContent = data.title;
     const storyText = document.getElementById('story-text');
+    const tapBtn = document.getElementById('story-tap-btn');
+    const noteEl = document.getElementById('story-note');
+    document.getElementById('story-title').textContent = data.title;
+
+    if (storyCompleted) {
+      storyText.innerHTML = `<div class="story-done-box">
+        <div style="font-size:2.4rem;margin-bottom:10px;">🤲</div>
+        <div style="font-size:1.55rem;font-weight:700;margin-bottom:8px;">تقبّل الله منك</div>
+        <div style="font-family:'IBM Plex Sans Arabic',sans-serif;font-size:0.98rem;opacity:0.86;line-height:1.8;">أتممتَ ${escapeHtml(data.title)} بحمد الله</div>
+        <button class="btn-primary" style="margin-top:20px;font-family:'IBM Plex Sans Arabic',sans-serif;" onclick="App.closeAzkar()">إغلاق ✓</button>
+      </div>`;
+      noteEl.textContent = 'اللهم اجعله في ميزان حسناتك';
+      tapBtn.textContent = '✓';
+      return;
+    }
+
+    const item = data.items[currentStoryIdx];
     storyText.textContent = item.text;
     storyText.classList.remove('slide-next', 'slide-prev');
     if (direction) {
-      // إعادة تشغيل الحركة حتى عند التنقل المتتابع في الاتجاه نفسه.
       void storyText.offsetWidth;
       storyText.classList.add(direction > 0 ? 'slide-next' : 'slide-prev');
     }
-    document.getElementById('story-note').textContent = item.note;
-    document.getElementById('story-tap-btn').textContent = `${currentTapCount}/${item.count}`;
+    noteEl.textContent = item.note;
+    tapBtn.textContent = `${currentTapCount}/${item.count}`;
 
     const prog = document.getElementById('story-progress');
     prog.innerHTML = data.items.map((_, i) =>
@@ -116,6 +142,10 @@ window.App = (() => {
   }
 
   function tapStoryCount() {
+    if (storyCompleted) {
+      closeAzkar();
+      return;
+    }
     const data = window.AZKAR_DATA[currentStoryKey];
     const item = data.items[currentStoryIdx];
     currentTapCount++;
@@ -124,8 +154,13 @@ window.App = (() => {
       if (currentStoryIdx < data.items.length - 1) {
         currentStoryIdx++;
         currentTapCount = 0;
+        renderStorySlide(1);
+        return;
       } else {
-        closeAzkar();
+        storyCompleted = true;
+        if (navigator.vibrate) navigator.vibrate([40, 40, 80]);
+        if (window.CacheModule) window.CacheModule.logDailyActivity('azkar');
+        renderStorySlide();
         return;
       }
     }
@@ -133,19 +168,23 @@ window.App = (() => {
   }
 
   function nextStory(delta) {
+    if (storyCompleted && delta < 0) {
+      storyCompleted = false;
+      renderStorySlide(-1);
+      return true;
+    }
     const data = window.AZKAR_DATA[currentStoryKey];
     const next = currentStoryIdx + delta;
     if (next >= 0 && next < data.items.length) {
       currentStoryIdx = next;
       currentTapCount = 0;
+      storyCompleted = false;
       renderStorySlide(delta);
       return true;
     }
     return false;
   }
 
-  // عربياً كالكتاب: السحب يميناً = التالي، والسحب يساراً = السابق.
-  // لا نعتبر الحركة سحباً إلا إذا كانت أفقية بوضوح، حتى لا نكسر التمرير العمودي.
   function swipeDirection(dx, dy) {
     if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.5) return 0;
     return dx > 0 ? 1 : -1;
@@ -174,7 +213,6 @@ window.App = (() => {
       swipeStart = null;
       const direction = elapsed <= 900 ? swipeDirection(dx, dy) : 0;
       if (!direction) return;
-      // السحب لا يُحسب ضغطة عدّ ولا يفعّل زراً كان تحت الإصبع.
       suppressClickUntil = Date.now() + 450;
       nextStory(direction);
     }, { passive: true });
@@ -195,9 +233,8 @@ window.App = (() => {
     const text = `${item.text}\n— من تطبيق صدقة جارية`;
     if (navigator.share) {
       navigator.share({ title: data.title, text }).catch(() => {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(text);
-      alert('تم نسخ الذكر لمشاركته.');
+    } else {
+      copyShareText(text).then(() => showToast('تم نسخ الذكر ✓')).catch(() => {});
     }
   }
 
@@ -214,7 +251,7 @@ window.App = (() => {
   }
 
   function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
   function renderDedication() {
@@ -226,9 +263,9 @@ window.App = (() => {
         <div class="card dedication-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <div>
-              <div style="font-size:0.76rem;color:var(--gold-dark);font-weight:800;">🤲 صدقة جارية عن</div>
-              <div style="font-weight:800;font-size:1.05rem;margin-top:2px;">${escapeHtml(name)}</div>
-              <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:3px;">اللهم اغفر له وارحمه واجعل هذا العمل في ميزان حسناته</div>
+              <div style="font-size:0.76rem;color:var(--gold-dark);font-weight:700;">🤲 صدقة جارية عن</div>
+              <div style="font-weight:700;font-size:1.02rem;margin-top:2px;">${escapeHtml(name)}</div>
+              <div style="font-size:0.79rem;color:var(--text-secondary);margin-top:3px;">اللهم اغفر له وارحمه واجعل هذا العمل في ميزان حسناته</div>
             </div>
             <button class="btn-outline" style="padding:6px 10px;font-size:0.78rem;" onclick="App.editDedication()">تعديل</button>
           </div>
@@ -238,10 +275,10 @@ window.App = (() => {
         <div class="card dedication-card" style="cursor:pointer;" onclick="App.editDedication()">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <div>
-              <div style="font-weight:800;font-size:0.92rem;">🤲 إهداء ثواب «صدقة جارية عن...»</div>
-              <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:2px;">اضغط لكتابة اسم متوفى أو عزيز ليظهر الدعاء له عند الفتح والمشاركة</div>
+              <div style="font-weight:700;font-size:0.92rem;">🤲 إهداء ثواب «صدقة جارية عن...»</div>
+              <div style="font-size:0.79rem;color:var(--text-secondary);margin-top:2px;">اضغط لكتابة اسم متوفى أو عزيز ليظهر الدعاء له عند الفتح والمشاركة</div>
             </div>
-            <span style="color:var(--gold-dark);font-weight:800;">+ إضافة</span>
+            <span style="color:var(--gold-dark);font-weight:700;white-space:nowrap;">+ إضافة</span>
           </div>
         </div>`;
     }
@@ -258,16 +295,20 @@ window.App = (() => {
   }
 
   let shareToastTimer = null;
-  function showShareConfirmation(message) {
-    const status = document.getElementById('share-status');
-    if (status) status.textContent = message;
+  function showToast(message) {
     const toast = document.getElementById('share-toast');
     if (toast) {
       toast.textContent = message;
       toast.classList.add('visible');
       if (shareToastTimer) clearTimeout(shareToastTimer);
-      shareToastTimer = setTimeout(() => toast.classList.remove('visible'), 3200);
+      shareToastTimer = setTimeout(() => toast.classList.remove('visible'), 3000);
     }
+  }
+
+  function showShareConfirmation(message) {
+    const status = document.getElementById('share-status');
+    if (status) status.textContent = message;
+    showToast(message);
   }
 
   async function copyShareText(text) {
@@ -290,6 +331,11 @@ window.App = (() => {
 
   async function shareApp() {
     const text = shareAppText();
+    if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') {
+      window.AndroidBridge.shareText('تطبيق صدقة جارية', text);
+      showShareConfirmation('جزاك الله خيراً على المشاركة 🤲');
+      return;
+    }
     if (navigator.share) {
       try {
         await navigator.share({ title: 'تطبيق صدقة جارية', text });
@@ -297,7 +343,6 @@ window.App = (() => {
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;
-        // أي فشل آخر: نرجع للنسخ بدل ترك المستخدم بلا نتيجة.
       }
     }
     try {
@@ -312,7 +357,7 @@ window.App = (() => {
     document.getElementById('story-modal').classList.remove('open');
   }
 
-  // Asma Allah Al-Husna (Image 9)
+  // أسماء الله الحسنى
   function renderAsma() {
     const dayIdx = new Date().getDate() % window.ASMA_ALLAH.length;
     const todayName = window.ASMA_ALLAH[dayIdx];
@@ -320,7 +365,7 @@ window.App = (() => {
     document.getElementById('asma-today-meaning').textContent = todayName.meaning;
 
     const grid = document.getElementById('asma-grid');
-    grid.innerHTML = window.ASMA_ALLAH.map((a,i) => `
+    grid.innerHTML = window.ASMA_ALLAH.map((a, i) => `
       <div class="asma-card" onclick="App.openAsma(${i})">
         <span class="asma-num">${a.num}</span>
         <div class="asma-name quran-font">${a.name}</div>
@@ -365,7 +410,6 @@ window.App = (() => {
   function closeAsma() {
     document.getElementById('asma-modal').classList.remove('open');
   }
-  // سحب يمين/يسار داخل كارت الاسم
   document.addEventListener('DOMContentLoaded', () => {
     const body = document.getElementById('asma-modal-body');
     if (!body) return;
@@ -380,13 +424,18 @@ window.App = (() => {
     }, { passive: true });
   });
 
-  // Night mode (v2.1) — persisted, defaults to system preference
+  // الوضع الليلي ومزامنته مع شريط حالة أندرويد
   function applyTheme(theme) {
     const dark = theme === 'dark';
     document.documentElement.classList.toggle('dark', dark);
     const btn = document.getElementById('theme-toggle');
     if (btn) btn.textContent = dark ? '☀️' : '🌙';
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', dark ? '#0F1629' : '#FAF4E8');
     try { localStorage.setItem('sj_theme', theme); } catch (e) {}
+    if (window.AndroidBridge && typeof window.AndroidBridge.setTheme === 'function') {
+      try { window.AndroidBridge.setTheme(dark); } catch (e) {}
+    }
   }
 
   function toggleTheme() {
@@ -394,10 +443,14 @@ window.App = (() => {
   }
 
   function init() {
-    // زر إعدادات أندرويد الأصلي أعلى اليسار؛ الويب يحجز له مساحة.
     if (window.location.protocol === 'file:' || /; wv\)/.test(navigator.userAgent || '')) {
       document.body.classList.add('native-app');
     }
+    if (window.AndroidBridge) {
+      const nativeBtn = document.getElementById('native-adhan-settings-btn');
+      if (nativeBtn) nativeBtn.style.display = 'inline-flex';
+    }
+
     let saved = null;
     try { saved = localStorage.getItem('sj_theme'); } catch (e) {}
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -415,25 +468,28 @@ window.App = (() => {
     window.ZakatModule.init();
     renderAsma();
     renderDedication();
+    if (window.CacheModule) window.CacheModule.renderStreakCard();
     attachAzkarSwipe();
 
-    // فتح مباشر للأذكار من إشعار أندرويد: ?azkar=morning أو evening
     try {
       const azkar = new URLSearchParams(window.location.search).get('azkar');
       if (azkar === 'morning' || azkar === 'evening') openAzkar(azkar);
     } catch (e) {}
 
-    // زر تحميل تطبيق أندرويد (بطاقة الرئيسية) — الرابط من ثابت واحد
     const apkBtn = document.getElementById('apk-download-btn');
     if (apkBtn) apkBtn.href = APK_DOWNLOAD_URL;
 
-    // Register Service Worker for PWA
-    if ('serviceWorker' in navigator) {
+    if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
   }
 
-  return { init, navigate, openQibla, editDedication, renderDedication, openAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr, shareApp, shareAppText, openAsma, nextAsma, closeAsma, openAsmaRef, openLocationSettings, openStory, closeStory, toggleTheme, swipeDirection };
+  return {
+    init, navigate, openQibla, editDedication, renderDedication,
+    openAzkar, openTimeAzkar, closeAzkar, tapStoryCount, nextStory, shareCurrentZikr,
+    shareApp, shareAppText, showToast, openAsma, nextAsma, closeAsma, openAsmaRef,
+    openLocationSettings, openNativeSettings, openStory, closeStory, toggleTheme, swipeDirection
+  };
 })();
 
 document.addEventListener('DOMContentLoaded', () => window.App.init());

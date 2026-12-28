@@ -28,21 +28,37 @@ window.HadithModule = (() => {
   async function loadBook(coll) {
     if (bookCache[coll]) return bookCache[coll];
     const url = `https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/${BOOK_EDITIONS[coll]}.min.json`;
+    const idbKey = `hadith_book_${coll}`;
     let data = null;
-    try {
-      const cache = await caches.open('sj-hadith-v1');
-      const hit = await cache.match(url);
-      if (hit) data = await hit.json();
-      else {
+
+    if (window.CacheModule) {
+      data = await window.CacheModule.idbGet(idbKey);
+    }
+    if (!data) {
+      try {
+        if (window.caches) {
+          const cache = await caches.open('sj-hadith-v1');
+          const hit = await cache.match(url);
+          if (hit) data = await hit.json();
+          else {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('fetch failed');
+            await cache.put(url, res.clone());
+            data = await res.json();
+          }
+        } else {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('fetch failed');
+          data = await res.json();
+        }
+      } catch (e) {
         const res = await fetch(url);
-        if (!res.ok) throw new Error('fetch failed');
-        await cache.put(url, res.clone());
+        if (!res.ok) throw e;
         data = await res.json();
       }
-    } catch (e) {
-      const res = await fetch(url);
-      if (!res.ok) throw e;
-      data = await res.json();
+      if (data && window.CacheModule) {
+        window.CacheModule.idbSet(idbKey, data);
+      }
     }
     bookCache[coll] = (data.hadiths || []).filter(h => h.text).map(h => ({ n: h.hadithnumber, text: h.text, coll }));
     return bookCache[coll];
@@ -108,9 +124,9 @@ window.HadithModule = (() => {
     const doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
     const h = list[doy % list.length];
     el.innerHTML = `
-      <div class="card" style="border-color:var(--border-gold);">
-        <div style="font-weight:800;font-size:0.95rem;margin-bottom:4px;">📖 حديث اليوم</div>
-        <div style="font-size:0.78rem;color:var(--gold-dark);font-weight:700;margin-bottom:8px;">${COLL_NAMES[h.coll]} · حديث رقم ${arNum(h.n)}</div>
+      <div class="card" style="border-color:var(--border-gold-strong);">
+        <div style="font-weight:700;font-size:0.95rem;margin-bottom:4px;">📖 حديث اليوم</div>
+        <div style="font-size:0.8rem;color:var(--gold-dark);font-weight:700;margin-bottom:8px;">${COLL_NAMES[h.coll]} · حديث رقم ${arNum(h.n)}</div>
         <div class="hadith-text">${escapeHtml(h.text)}</div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button class="btn-outline" onclick="HadithModule.copyHadith('${h.coll}', ${h.n}, this)">نسخ الحديث 📋</button><button class="btn-primary" onclick="HadithModule.shareHadithCard('${h.coll}', ${h.n})">🖼️ مشاركة كبطاقة</button></div>
       </div>`;
@@ -137,7 +153,7 @@ window.HadithModule = (() => {
     renderTabs();
     if (BOOK_EDITIONS[coll] && !bookCache[coll]) {
       const el = document.getElementById('hadith-list');
-      if (el) el.innerHTML = '<div class="card" style="text-align:center;color:var(--text-secondary);">جاري تحميل الكتاب لأول مرة... بعدها هيشتغل بدون إنترنت.</div>';
+      if (el) el.innerHTML = '<div class="card" style="text-align:center;color:var(--text-secondary);">جاري تحميل الكتاب لأول مرة... بعدها سيعمل بدون إنترنت.</div>';
       try { await loadBook(coll); }
       catch (e) {
         if (el) el.innerHTML = '<div class="card" style="text-align:center;color:var(--text-secondary);">تعذر تحميل الكتاب — تحقق من الإنترنت وحاول مرة أخرى.</div>';
@@ -168,8 +184,8 @@ window.HadithModule = (() => {
     el.innerHTML = (BOOK_EDITIONS[activeColl] ? `<div class="card" style="text-align:center;color:var(--text-secondary);">${COLL_NAMES[activeColl]} — ${arNum(total)} حديثاً${q ? ' مطابقاً للبحث' : ''}</div>` : '') + list.map(h => `
       <div class="card hadith-card" data-open="0" onclick="HadithModule.toggle('${h.coll}', ${h.n}, this)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <div style="font-weight:800;font-size:0.9rem;">${COLL_NAMES[h.coll]} · حديث ${arNum(h.n)}</div>
-          <span class="hadith-toggle-label" style="font-size:0.75rem;color:var(--gold-dark);white-space:nowrap;">▼ عرض</span>
+          <div style="font-weight:700;font-size:0.9rem;">${COLL_NAMES[h.coll]} · حديث ${arNum(h.n)}</div>
+          <span class="hadith-toggle-label" style="font-size:0.76rem;color:var(--gold-dark);white-space:nowrap;">▼ عرض</span>
         </div>
         <div class="hadith-text">${escapeHtml(firstLine(h.text))}</div>
       </div>
@@ -187,18 +203,26 @@ window.HadithModule = (() => {
       body.textContent = firstLine(h.text);
       label.textContent = '▼ عرض';
       cardEl.dataset.open = '0';
-      const btn = cardEl.querySelector('.hadith-copy-btn');
-      if (btn) btn.remove();
+      const actions = cardEl.querySelector('.hadith-actions-row');
+      if (actions) actions.remove();
     } else {
       body.textContent = h.text;
       label.textContent = '▲ إخفاء';
       cardEl.dataset.open = '1';
-      const btn = document.createElement('button');
-      btn.className = 'btn-outline hadith-copy-btn';
-      btn.style.marginTop = '10px';
-      btn.textContent = 'نسخ الحديث 📋';
-      btn.addEventListener('click', (e) => { e.stopPropagation(); copyText(h.text, btn); });
-      cardEl.appendChild(btn);
+      const row = document.createElement('div');
+      row.className = 'hadith-actions-row';
+      row.style.cssText = 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;';
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'btn-outline';
+      copyBtn.textContent = 'نسخ الحديث 📋';
+      copyBtn.addEventListener('click', (e) => { e.stopPropagation(); copyText(h.text, copyBtn); });
+      const cardBtn = document.createElement('button');
+      cardBtn.className = 'btn-primary';
+      cardBtn.textContent = '🖼️ مشاركة كبطاقة';
+      cardBtn.addEventListener('click', (e) => { e.stopPropagation(); shareHadithCard(coll, n); });
+      row.appendChild(copyBtn);
+      row.appendChild(cardBtn);
+      cardEl.appendChild(row);
     }
   }
 
@@ -206,8 +230,9 @@ window.HadithModule = (() => {
     renderDaily();
     renderTabs();
     renderList();
+    const deb = window.CacheModule ? window.CacheModule.debounce : (fn => fn);
     const input = document.getElementById('hadith-search');
-    if (input) input.addEventListener('input', renderList);
+    if (input) input.addEventListener('input', deb(renderList, 160));
   }
 
   return { init, setCollection, toggle, copyHadith, shareHadithCard, loadMore };
